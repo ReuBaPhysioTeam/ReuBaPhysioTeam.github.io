@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#E5F4FC"><link rel="manifest" href="manifest.webmanifest">
-<meta name="application-version" content="1.8.16">
+<meta name="application-version" content="1.9.2">
 <title>ReuBa PHYSIOTEAM</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#17231e;--muted:#64736b;--green:#238653;--orange:#c77a18;--red:#c74747;--line:#dce4de}
@@ -319,15 +319,161 @@ select.effort-invalid{border:2px solid #cf3030!important;box-shadow:0 0 0 3px #d
 .advice-arrow.up{color:#1b9651}.advice-arrow.down{color:#c63d36}
 .advice-arrow svg{width:26px;height:26px;stroke-width:3.3}
 .advice-arrow:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+
+/* v1.8.17: two-row exercise cards. Top: name, note, recommendation.
+   Bottom: training recency left, edit/progression/delete right. */
+#exerciseList .item.exercise-card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:2px;
+  align-items:stretch;
+  padding:11px 13px;
+}
+#exerciseList .exercise-card-top{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  column-gap:6px;
+  align-items:start;
+  min-width:0;
+}
+#exerciseList .exercise-card-top .exercise-heading{
+  grid-template-columns:9px minmax(0,1fr);
+  column-gap:8px;
+  min-width:0;
+  margin:0;
+  align-items:start;
+}
+#exerciseList .exercise-card-top .exercise-heading .dot{margin-top:.49em}
+#exerciseList .exercise-card-top .exercise-name{min-width:0;overflow-wrap:anywhere;hyphens:auto}
+#exerciseList .exercise-card-top .advice-slot{
+  justify-self:end;
+  align-self:start;
+  flex-shrink:0;
+}
+#exerciseList .exercise-card-bottom{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  min-width:0;
+  column-gap:8px;
+}
+#exerciseList .exercise-card-bottom .status{
+  min-width:0;
+  flex:1 1 auto;
+  overflow-wrap:normal;
+  font-weight:600;
+  line-height:1.3;
+}
+#exerciseList .exercise-card-bottom .item-actions{
+  display:flex;
+  flex:0 0 auto;
+  justify-content:flex-end;
+  align-items:center;
+  white-space:nowrap;
+  gap:2px;
+  padding:0;
+}
+#exerciseList .exercise-card-bottom .item-actions .icon-button{
+  min-height:38px;
+  width:36px;
+}
+@media(max-width:360px){
+  #exerciseList .item.exercise-card{padding:9px 10px;gap:2px}
+  #exerciseList .exercise-card-top .exercise-heading{column-gap:6px}
+  #exerciseList .exercise-card-bottom .status{font-size:14px}
+  #exerciseList .exercise-card-bottom .item-actions{gap:0}
+  #exerciseList .exercise-card-bottom .item-actions .icon-button{width:33px;min-height:36px}
+}
+
+/* v1.9.0: mobile training plans, stored training sessions, goal weight. */
+.menu-history{display:block;width:100%;margin:10px 0 8px;padding:12px 9px;min-height:48px;text-align:left;background:#edf6fb;color:#07549a;border:1px solid #bfdcec}
+.plan-workspace .panel{margin:10px 0}
+.plan-topline,.plan-row,.plan-compact-actions{display:flex;align-items:center;gap:10px;justify-content:space-between;min-width:0}
+.plan-topline h3,.plan-topline h2{margin:0;color:#07549a;overflow-wrap:anywhere}
+.plan-back{background:transparent;color:#07549a;padding:7px 4px;margin:0 0 8px;min-height:42px}
+.plan-section-title{color:#07549a;margin:8px 0;font-size:18px}
+.plan-muted{color:var(--muted);font-size:14px;line-height:1.45;margin:4px 0 10px}
+.plan-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 12px}
+.plan-switch button{margin:0;min-height:48px;background:#e6f3fb;color:#07549a;border:1px solid #a8c8de}
+.plan-switch button[aria-pressed=true]{background:#07549a;color:white}
+.plan-card{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:70px;margin:7px 0;padding:12px 11px;background:#fff;color:#202b33;border:1px solid #c7e3f4;border-radius:12px;text-align:left;gap:8px}
+.plan-card strong,.plan-card span{overflow-wrap:anywhere}
+.plan-card strong{display:block;font-size:18px}.plan-card .sub{font-size:13px;display:block;margin-top:2px}
+.plan-card-arrow{color:#07549a;font-size:25px;flex:none}
+.plan-primary{background:#07549a;color:white;min-height:52px}.plan-secondary{background:#e7f3fb;color:#07549a;border:1px solid #a8c8de}
+.plan-actions{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.plan-actions button{flex:1;min-width:130px;margin:0}
+.plan-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.plan-weekdays button{min-width:0;min-height:64px;margin:0;padding:6px 0;background:#f1f7fb;color:#07549a;border:1px solid #c8e1f1;border-radius:9px;font-size:13px}
+.plan-weekdays button[aria-pressed=true]{color:white;background:#07549a}
+.plan-weekdays span{display:block;font-size:19px;margin-top:3px}
+.plan-item{display:flex;align-items:center;gap:8px;min-width:0;min-height:54px;margin:5px 0;padding:5px 7px;background:#f3f9fd;border:1px solid #d4eaf6;border-radius:10px}
+.plan-item .plan-item-name{min-width:0;flex:1;overflow-wrap:anywhere;font-weight:650;line-height:1.25}
+.plan-item .plan-item-number{color:var(--muted);font-size:14px;flex:none;min-width:17px}
+.plan-handle{display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;margin:0;padding:0;background:transparent;color:#07549a;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.plan-handle svg{width:25px;height:25px;pointer-events:none}
+.plan-handle:focus-visible{outline:3px solid #07549a;outline-offset:0}
+.plan-item.is-dragging{opacity:.7;border-color:#07549a;box-shadow:0 8px 16px #07549a22;position:relative;z-index:2}
+.plan-item.drag-target{outline:3px dashed #07549a;outline-offset:1px}
+.plan-item-remove{width:40px;min-width:40px;min-height:44px;margin:0;padding:0;background:transparent;color:#b33b3b;font-size:24px}
+.plan-pick{display:block;width:100%;margin:3px 0;padding:12px 11px;min-height:51px;text-align:left;color:#07549a;background:#eef7fc;border:1px solid #cee7f5}
+.plan-pick strong{display:flex;justify-content:space-between;gap:8px;font-size:16px}
+.plan-form-line{margin:12px 0}
+.plan-form-line label{margin:8px 0 5px}
+.plan-choice{border:1px solid #c9e4f5;border-radius:12px;padding:12px;background:white;margin:11px 0}
+.plan-checkbox{display:flex;align-items:center;gap:8px;min-height:40px}
+.plan-complete-icon{font-size:26px;flex:none;color:#a6bdcb}
+.plan-complete-icon.done{color:#238653}
+.plan-progress{width:100%;height:10px;overflow:hidden;border-radius:999px;background:#dbe8f2;margin:10px 0}
+.plan-progress-fill{height:100%;background:#07549a;border-radius:999px}
+.plan-confirm{border:1px solid #dba5a5;border-radius:12px;background:#fff7f7;padding:12px;margin:12px 0}
+.plan-confirm .danger{background:#a93636}
+.plan-entry-context{border-left:4px solid #07549a;background:#eaf5fc;border-radius:9px;margin:0 0 12px;padding:10px;font-size:15px}
+.plan-entry-context button{min-height:42px;margin-top:8px;background:#07549a}
+#historyBack{margin:0 0 12px;color:#07549a}
+#historySessions{margin-bottom:16px}
+.history-session{background:#f0f8fd;border:1px solid #cce6f4;border-radius:10px;padding:10px;margin:8px 0;font-size:14px}
+.history-session strong{display:block;color:#07549a;font-size:16px}
+.history-session .sub{margin-top:3px;font-size:13px}
+.weight-goal-panel h2{color:#07549a}
+.weight-goal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.weight-goal-cell{background:#eff7fc;border-radius:11px;padding:12px;min-width:0}
+.weight-goal-cell span{font-size:13px;color:var(--muted);display:block}
+.weight-goal-cell strong{font-size:23px;color:#07549a;display:block}
+.weight-goal-message{display:flex;align-items:flex-start;gap:8px;line-height:1.45;font-size:16px;background:#f0f7fb;border-radius:10px;padding:12px;margin:10px 0}
+.weight-goal-message span:first-child{font-size:23px}
+.weight-goal-form{background:#f7fbfd;border:1px solid #c7e3f4;padding:12px;border-radius:10px;margin-top:12px}
+.weight-goal-form .plan-actions{margin-top:8px}
+.weight-goal-date{color:var(--muted);font-size:14px}
+@media(max-width:370px){.plan-weekdays{gap:2px}.plan-weekdays button{font-size:12px;padding:4px 0}.plan-item{gap:4px;padding:4px}.plan-handle{width:44px;min-width:44px;height:44px;min-height:44px}.plan-item-remove{width:36px;min-width:36px}.tabs button{font-size:12px}}
+
+/* v1.9.2: Einheitliche gut sichtbare Dropdown-Chevrons auf iPhone/Android.
+   Pfeil rechts 14px nach innen, dicker Strich, mehr Raum für die Auswahl. */
+select:not([multiple]){
+  -webkit-appearance:none;
+  appearance:none;
+  background-color:#fff;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%2307549A'%20stroke-width='3.4'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='m5%209%207%207%207-7'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-size:21px 21px;
+  background-position:right 14px center;
+  padding-right:46px;
+  cursor:pointer;
+}
+/* Kleinere Dropdown-Felder für Wochenziel und Diagramm beibehalten. */
+.goal-control select:not([multiple]){min-width:88px;max-width:104px;padding-right:42px;background-position:right 10px center}
+.chart-range select:not([multiple]){padding-right:43px;background-position:right 12px center}
+select:focus-visible{outline:3px solid #9dc8e4;outline-offset:2px}
 </style></head>
 <body><button type="button" class="menu-toggle" id="menuToggle" aria-label="Einstellungen öffnen" aria-expanded="false" aria-controls="settingsMenu"><span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span></button>
-<aside class="settings-menu" id="settingsMenu" hidden><h2 data-i18n="settings">Einstellungen</h2><a class="settings-link" href="https://reservierung.reuba.de/physio/reservierung" data-i18n="reserveRoom">Geräteraum reservieren</a><label for="languageSelect" data-i18n="language">Sprache / Language</label><select id="languageSelect"><option value="de">Deutsch</option><option value="en">English</option></select><button class="secondary" id="export" data-i18n="export">Backup exportieren</button><button type="button" class="secondary" id="restore" data-i18n="import">Backup wiederherstellen (JSON)</button><input type="file" id="importFile" accept="application/json,.json" hidden><p class="app-version">Version 1.8.16</p></aside>
+<aside class="settings-menu" id="settingsMenu" hidden><h2 data-i18n="settings">Einstellungen</h2><a class="settings-link" href="https://reservierung.reuba.de/physio/reservierung" data-i18n="reserveRoom">Geräteraum reservieren</a><button type="button" id="openHistory" class="menu-history" data-i18n="history">Trainingsverlauf</button><label for="languageSelect" data-i18n="language">Sprache / Language</label><select id="languageSelect"><option value="de">Deutsch</option><option value="en">English</option></select><button class="secondary" id="export" data-i18n="export">Backup exportieren</button><button type="button" class="secondary" id="restore" data-i18n="import">Backup wiederherstellen (JSON)</button><input type="file" id="importFile" accept="application/json,.json" hidden><p class="app-version">Version 1.9.2</p></aside>
 <header id="appHeader" class="section-heading"><h1 class="brand-heading"><a href="https://www.reuba-physioteam.de/"><span class="brand-reuba">ReuBa</span><span class="brand-physio">PHYSIOTEAM</span></a></h1><div class="heading-arcs" aria-hidden="true"><span></span></div></header><main>
-<nav class="tabs" aria-label="Hauptnavigation"><button data-tab="status" data-i18n="overview">Übersicht</button><button data-tab="log" class="secondary" data-i18n="trainingNav">Training eintragen</button><button data-tab="charts" class="secondary" data-i18n="progressNav">Fortschritt</button><button data-tab="history" class="secondary" data-i18n="historyNav">Verlauf</button></nav>
+<nav class="tabs" aria-label="Hauptnavigation"><button data-tab="status" data-i18n="overview">Übersicht</button><button data-tab="log" class="secondary" data-i18n="trainingNav">Training</button><button data-tab="plan" class="secondary" data-i18n="planNav">Trainingsplan</button><button data-tab="charts" class="secondary" data-i18n="progressNav">Fortschritt</button></nav>
 <section id="status" class="tab"><div class="panel motivation-panel"><div class="motivation-heading"><div><h2 data-i18n="yourWeek">Deine Trainingswoche</h2><p class="sub" id="goalIntro" data-i18n="goalsIntro">Jede Trainingseinheit zählt!</p></div><span aria-hidden="true" style="font-size:29px">🏆</span></div><div class="goal-control"><label for="weeklyGoal" data-i18n="weeklyGoal">Mein Wochenziel</label><select id="weeklyGoal" aria-label="Trainingsziel pro Woche"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option></select></div><div class="goal-bar" role="progressbar" id="goalProgress" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0"><div id="goalFill" class="goal-fill"></div></div><div class="goal-meta"><p id="goalSummary" class="sub" aria-live="polite"></p><span id="goalPercent" class="sub"></span></div><div class="goal-stats"><div class="goal-stat"><strong id="trainingDays">0</strong><span data-i18n="totalSessions">Trainingstage insgesamt</span></div><div class="goal-stat"><strong id="weekStreak">0</strong><span data-i18n="weeksInRow">Zielwochen in Folge</span></div></div><h3 class="badges-title" data-i18n="achievements">Deine Abzeichen</h3><div id="achievementList" class="badge-grid"></div></div><div class="panel"><h2 data-i18n="exercises">Geräte & Übungen</h2><div id="exerciseList"></div><label for="newExercise" data-i18n="newExercise">Neue Übung / neues Gerät</label><input id="newExercise" placeholder="z. B. Beinstrecker" data-i18n-placeholder="exercisePlaceholder"><button id="addExercise" data-i18n="addExercise">Übung hinzufügen</button></div></section>
-<section id="log" class="tab hidden"><div class="section-heading"><h2 data-i18n="saveTraining">Training speichern</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div class="panel"><label for="logExercise" data-i18n="exercise">Übung / Gerät</label><select id="logExercise"></select><div class="grid"><div><label for="logDate" data-i18n="date">Datum</label><button type="button" id="logDate" class="date-field" aria-haspopup="dialog" aria-controls="calendar"></button></div><div><label for="weight" data-i18n="weight">Gewicht (kg)</label><input type="number" id="weight" min="0" step="any" placeholder="z. B. 40" data-i18n-placeholder="weightPlaceholder"></div><div><label for="sets" data-i18n="sets">Sätze</label><input type="number" id="sets" min="1" value="3"></div><div><label for="reps" data-i18n="reps">Wiederholungen</label><input type="number" id="reps" min="1" value="10"></div></div><label for="effort" data-i18n="effortLabel">Wie war die Belastung?</label><select id="effort" required aria-describedby="effortError"><option value="" data-i18n="effortNone" disabled hidden>Keine Angabe</option><option value="easy" data-i18n="effortEasy">Leicht</option><option value="right" data-i18n="effortRight">Passend</option><option value="hard" data-i18n="effortHard">Zu schwer</option></select><p class="validation-message" id="effortError" data-i18n="effortRequired" hidden>Bitte gib an, wie sich die Belastung angefühlt hat.</p><label class="check-field" for="techniqueOk"><input type="checkbox" id="techniqueOk"><span data-i18n="controlledLabel">Kontrolliert ausgeführt</span></label><label class="check-field" for="painFree"><input type="checkbox" id="painFree"><span data-i18n="painFreeLabel">Ohne Schmerzen ausgeführt</span></label><label for="notes" data-i18n="notes">Notiz (optional)</label><textarea id="notes" rows="2"></textarea><button id="saveLog" data-i18n="saveTraining">Training speichern</button></div></section>
-<section id="charts" class="tab hidden"><div class="section-heading"><h2 data-i18n="progress">Fortschritt</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div class="panel"><label for="chartExercise" data-i18n="chooseExercise">Übung auswählen</label><select id="chartExercise"></select><div class="chart-range"><label for="chartRange" data-i18n="period">Zeitraum</label><select id="chartRange"><option value="1" data-i18n="month">Letzter Monat</option><option value="3" data-i18n="months3">Letzte 3 Monate</option><option value="6" data-i18n="months6">Letzte 6 Monate</option><option value="all" data-i18n="all">Insgesamt</option></select></div><h3 class="chart-weight-heading" data-i18n="weight">Gewicht (kg)</h3><div class="chart"><canvas id="weightChart" role="img"></canvas><p id="weightChartEmpty" class="sub" hidden></p></div></div></section>
-<section id="history" class="tab hidden"><div class="section-heading"><h2 data-i18n="history">Trainingsverlauf</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div class="panel"><div id="historyList"></div></div></section>
+<section id="log" class="tab hidden"><div class="section-heading"><h2 data-i18n="saveTraining">Training speichern</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div class="panel"><div id="planEntryContext" class="plan-entry-context" hidden></div><label for="logExercise" data-i18n="exercise">Übung / Gerät</label><select id="logExercise"></select><div class="grid"><div><label for="logDate" data-i18n="date">Datum</label><button type="button" id="logDate" class="date-field" aria-haspopup="dialog" aria-controls="calendar"></button></div><div><label for="weight" data-i18n="weight">Gewicht (kg)</label><input type="number" id="weight" min="0" step="any" placeholder="z. B. 40" data-i18n-placeholder="weightPlaceholder"></div><div><label for="sets" data-i18n="sets">Sätze</label><input type="number" id="sets" min="1" value="3"></div><div><label for="reps" data-i18n="reps">Wiederholungen</label><input type="number" id="reps" min="1" value="10"></div></div><label for="effort" data-i18n="effortLabel">Wie war die Belastung?</label><select id="effort" required aria-describedby="effortError"><option value="" data-i18n="effortNone" disabled hidden>Keine Angabe</option><option value="easy" data-i18n="effortEasy">Leicht</option><option value="right" data-i18n="effortRight">Passend</option><option value="hard" data-i18n="effortHard">Zu schwer</option></select><p class="validation-message" id="effortError" data-i18n="effortRequired" hidden>Bitte gib an, wie sich die Belastung angefühlt hat.</p><label class="check-field" for="techniqueOk"><input type="checkbox" id="techniqueOk"><span data-i18n="controlledLabel">Kontrolliert ausgeführt</span></label><label class="check-field" for="painFree"><input type="checkbox" id="painFree"><span data-i18n="painFreeLabel">Ohne Schmerzen ausgeführt</span></label><label for="notes" data-i18n="notes">Notiz (optional)</label><textarea id="notes" rows="2"></textarea><button id="saveLog" data-i18n="saveTraining">Training speichern</button></div></section>
+<section id="plan" class="tab hidden"><div class="section-heading"><h2 data-i18n="planNav">Trainingsplan</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div id="planWorkspace" class="plan-workspace" aria-live="polite"></div></section>
+<section id="charts" class="tab hidden"><div class="section-heading"><h2 data-i18n="progress">Fortschritt</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div class="panel"><label for="chartExercise" data-i18n="chooseExercise">Übung auswählen</label><select id="chartExercise"></select><div class="chart-range"><label for="chartRange" data-i18n="period">Zeitraum</label><select id="chartRange"><option value="1" data-i18n="month">Letzter Monat</option><option value="3" data-i18n="months3">Letzte 3 Monate</option><option value="6" data-i18n="months6">Letzte 6 Monate</option><option value="all" data-i18n="all">Insgesamt</option></select></div><h3 class="chart-weight-heading" data-i18n="weight">Gewicht (kg)</h3><div class="chart"><canvas id="weightChart" role="img"></canvas><p id="weightChartEmpty" class="sub" hidden></p></div></div><div id="weightGoalPanel" class="panel weight-goal-panel"></div></section>
+<section id="history" class="tab hidden"><div class="section-heading"><h2 data-i18n="history">Trainingsverlauf</h2><div class="heading-arcs" aria-hidden="true"><span></span></div></div><div class="panel"><button type="button" class="secondary" id="historyBack" data-i18n="back">← Zurück</button><div id="historySessions"></div><h3 data-i18n="workoutEntries">Trainingseinträge</h3><div id="historyList"></div></div></section>
 </main>
 <dialog id="noteDialog" aria-labelledby="noteTitle"><h2 id="noteTitle"></h2><form method="dialog" id="noteForm"><p id="noteText"></p><textarea id="exerciseNote" rows="4"></textarea><button value="save" id="saveNote" data-i18n="save">Speichern</button><button class="secondary" value="cancel" data-i18n="close">Schließen</button></form></dialog>
 <dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle" data-i18n="editWorkout">Training bearbeiten</h2><form id="editForm"><p id="editExercise"></p><div class="grid"><div><label for="editDate" data-i18n="date">Datum</label><button type="button" id="editDate" class="date-field" aria-haspopup="dialog" aria-controls="calendar"></button></div><div><label for="editWeight" data-i18n="weight">Gewicht (kg)</label><input type="number" id="editWeight" min="0" step="any"></div><div><label for="editSets" data-i18n="sets">Sätze</label><input type="number" id="editSets" min="1" required></div><div><label for="editReps" data-i18n="reps">Wiederholungen</label><input type="number" id="editReps" min="1" required></div></div><label for="editEffort" data-i18n="effortLabel">Wie war die Belastung?</label><select id="editEffort" required aria-describedby="editEffortError"><option value="" data-i18n="effortNone" disabled hidden>Keine Angabe</option><option value="easy" data-i18n="effortEasy">Leicht</option><option value="right" data-i18n="effortRight">Passend</option><option value="hard" data-i18n="effortHard">Zu schwer</option></select><p class="validation-message" id="editEffortError" data-i18n="effortRequired" hidden>Bitte gib an, wie sich die Belastung angefühlt hat.</p><label class="check-field" for="editTechniqueOk"><input type="checkbox" id="editTechniqueOk"><span data-i18n="controlledLabel">Kontrolliert ausgeführt</span></label><label class="check-field" for="editPainFree"><input type="checkbox" id="editPainFree"><span data-i18n="painFreeLabel">Ohne Schmerzen ausgeführt</span></label><label for="editNotes" data-i18n="notes">Notiz (optional)</label><textarea id="editNotes" rows="2"></textarea><button data-i18n="save">Speichern</button><button type="button" class="secondary" id="cancelEdit" data-i18n="cancel">Abbrechen</button></form></dialog>

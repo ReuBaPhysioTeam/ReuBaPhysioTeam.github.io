@@ -149,6 +149,11 @@ let progressSettings = normalizeProgressSettings(read(PROGRESSKEY, '{}'));
 const locale = () => language === 'de' ? 'de-DE' : 'en-US';
 const tr = (key, ...args) => typeof translations[language][key] === 'function'
   ? translations[language][key](...args) : translations[language][key];
+// v1.9.1: Unicode-Namen (ä/ö/ü/ß, weitere Sprachen) unverändert annehmen.
+// NFC verhindert nur technisch unterschiedliche Schreibweisen desselben Namens.
+const cleanUserName = value => String(value ?? '').trim().normalize('NFC');
+const sameUserName = (a,b) => cleanUserName(a).toLocaleLowerCase('de') === cleanUserName(b).toLocaleLowerCase('de');
+
 const escapeHTML = value => String(value).replace(/[&<>"']/g, char =>
   ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[char]);
 
@@ -242,6 +247,8 @@ function save() {
   localStorage.setItem(NOTEKEY, JSON.stringify(Object.fromEntries(exerciseNotes)));
   localStorage.setItem(GOALKEY, String(weeklyGoal));
   localStorage.setItem(PROGRESSKEY, JSON.stringify(progressSettings));
+  ensureEntryIds();
+  savePlanState();
   render();
 }
 function lastDates() {
@@ -543,7 +550,7 @@ function render() {
     const nameMarkup = noteMarkup
       ? `<span class="exercise-name-content">${escapeHTML(ex)}</span><span class="title-buttons">${noteMarkup}</span>`
       : escapeHTML(ex);
-    return `<div class="item"><div class="item-main"><h3 class="exercise-heading"><span class="dot ${color}"></span><span class="exercise-name" data-full-name="${escapeHTML(ex)}">${nameMarkup}</span>${adviceMarkup}</h3><div class="status">${description}</div></div><div class="item-actions">${iconButton('pencil', tr(hasNote ? 'editNote' : 'addNote'), attr + ' data-action="note"')}${iconButton('trendUp', tr('editProgress'), attr + ' data-action="progress"')}${iconButton('trash', tr('remove'), attr + ' data-action="remove"')}</div></div>`;
+    return `<div class="item exercise-card"><div class="exercise-card-top"><h3 class="exercise-heading"><span class="dot ${color}"></span><span class="exercise-name" data-full-name="${escapeHTML(ex)}">${nameMarkup}</span></h3>${adviceMarkup}</div><div class="exercise-card-bottom"><div class="status">${description}</div><div class="item-actions">${iconButton('pencil', tr(hasNote ? 'editNote' : 'addNote'), attr + ' data-action="note"')}${iconButton('trendUp', tr('editProgress'), attr + ' data-action="progress"')}${iconButton('trash', tr('remove'), attr + ' data-action="remove"')}</div></div></div>`;
   }).join('') || `<p class="sub">${tr('emptyExercises')}</p>`;
   layoutExerciseHeadings();
   for (const [id, options] of [['logExercise', custom], ['chartExercise', [...new Set([...custom, ...dates.keys()])]]]) {
@@ -558,12 +565,15 @@ function render() {
       return `<div class="item"><div><h3>${escapeHTML(entry.exercise)}${entry.notes?.trim() ? iconButton('info', tr('showNote'), `data-note="${index}"`) : ''}</h3><div class="sub">${escapeHTML(formatDate(entry.date))}</div><div class="metrics">${metrics.join(' · ')}</div>${['easy','right','hard'].includes(entry.effort) ? `<span class="effort-tag">${escapeHTML(tr('effortShort'))}: ${escapeHTML(tr('effort' + entry.effort[0].toUpperCase() + entry.effort.slice(1)))}</span>` : ''}</div><div class="item-actions">${iconButton('pencil', tr('editWorkout'), `data-edit="${index}"`)}${iconButton('trash', tr('deleteWorkout'), `data-delete-workout="${index}"`)}</div></div>`;
     }).join('') || `<p class="sub">${tr('emptyHistory')}</p>`;
   drawCharts();
+  renderPlan();
+  renderHistorySessions();
+  renderWeightGoal();
 }
 
 $('addExercise').onclick = () => {
-  const exercise = $('newExercise').value.trim();
+  const exercise = cleanUserName($('newExercise').value);
   if (!exercise) return;
-  if (custom.some(ex => ex.toLowerCase() === exercise.toLowerCase())) return alert(tr('duplicate'));
+  if (custom.some(ex => sameUserName(ex, exercise))) return alert(tr('duplicate'));
   custom.push(exercise);
   $('newExercise').value = '';
   save();
@@ -586,7 +596,8 @@ $('exerciseList').onclick = event => {
   if (!button) return;
   const {exercise, action} = button.dataset;
   if (action === 'remove') {
-    if (!confirm(tr('removeConfirm', exercise))) return;
+    if (!confirm(tr('removeConfirm', exercise) + (language==='de' ? '\nDie Übung wird auch aus deinen Trainingsplänen entfernt.' : '\nThe exercise will also be removed from your training plans.'))) return;
+    plans=plans.map(p=>({...p,items:p.items.filter(ex=>ex!==exercise)}));
     custom = custom.filter(ex => ex !== exercise);
     exerciseNotes.delete(exercise);
     delete progressSettings[exercise];
@@ -660,7 +671,7 @@ $('saveLog').onclick = () => {
   const values = workoutValues();
   if (!values) return;
   const oldAdvice = recommendationFor(exercise);
-  entries.push({exercise, ...values});
+  entries.push({id:makeId(),exercise, ...values, ...(trainingSessions.active && trainingSessions.active.items.includes(exercise) ? {sessionId:trainingSessions.active.id}: {})});
   $('notes').value = '';
   save();
   const newAdvice = recommendationFor(exercise);
@@ -683,6 +694,10 @@ $('saveLog').onclick = () => {
     showRecommendation(newAdvice);
   // Keep the safety checkboxes at the previous explicit answers for the next entry.
   prefill();
+  const returnToPlan=trainingFromPlan&&Boolean(trainingSessions.active);
+  trainingFromPlan=false;
+  updatePlanLogContext();
+  if(returnToPlan){planUi.screen='active';goTab('plan');}
 };
 
 let editing;
@@ -816,7 +831,7 @@ chartRange.onchange = () => {
   localStorage.setItem(RANGEKEY, chartRange.value);
   drawCharts();
 };
-$('chartExercise').onchange = drawCharts;
+$('chartExercise').onchange = () => {editingWeightGoal=false;drawCharts();renderWeightGoal();};
 new ResizeObserver(drawCharts).observe($('charts').querySelector('.panel'));
 
 // The installed Capacitor app needs native file sharing. Android WebView does not
@@ -836,7 +851,9 @@ function browserDownloadBackup(json, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 async function exportBackup() {
-  const backup = {entries, custom, exerciseNotes:Object.fromEntries(exerciseNotes), weeklyGoal, progressSettings};
+  ensureEntryIds();
+  const backup = {backupVersion:2,entries, custom, exerciseNotes:Object.fromEntries(exerciseNotes), weeklyGoal, progressSettings,
+    plans, planMode, weekAssignments, trainingSessions, weightGoals};
   const json = JSON.stringify(backup, null, 2);
   const filename = 'krafttraining-backup.json';
   const button = $('export');
@@ -892,14 +909,27 @@ $('importFile').onchange = async event => {
     if (data.entries.some(entry => entry.techniqueOk != null && typeof entry.techniqueOk !== 'boolean')) throw new Error('Invalid technique');
     if (data.entries.some(entry => entry.controlled != null && typeof entry.controlled !== 'boolean')) throw new Error('Invalid controlled');
     if (data.entries.some(entry => entry.painFree != null && typeof entry.painFree !== 'boolean')) throw new Error('Invalid pain-free');
+    if (data.plans != null && (!Array.isArray(data.plans) || data.plans.length !== normalizePlans(data.plans).length)) throw new Error('Invalid plans');
+    if (data.planMode != null && !['flex','week'].includes(data.planMode)) throw new Error('Invalid mode');
+    if (data.weekAssignments != null && (!Array.isArray(data.weekAssignments) || data.weekAssignments.length!==7 || data.weekAssignments.some(x=>x!==null&&typeof x!=='string'))) throw new Error('Invalid week');
+    if (data.trainingSessions != null && (!data.trainingSessions || typeof data.trainingSessions!=='object' ||
+      (data.trainingSessions.active != null && !validSession(data.trainingSessions.active)) ||
+      !Array.isArray(data.trainingSessions.history) || !data.trainingSessions.history.every(validSession))) throw new Error('Invalid sessions');
+    if (data.weightGoals != null && (!data.weightGoals || typeof data.weightGoals!=='object' || Array.isArray(data.weightGoals) ||
+      Object.keys(normalizeWeightGoals(data.weightGoals)).length!==Object.keys(data.weightGoals).length)) throw new Error('Invalid weight goals');
     if (!confirm(tr('backupConfirm'))) return;
     entries = data.entries;
     custom = data.custom;
     exerciseNotes = new Map(Object.entries(notes));
     weeklyGoal = normalizeWeeklyGoal(data.weeklyGoal ?? 2);
     progressSettings = normalizeProgressSettings(data.progressSettings ?? {});
-    save();
-    prefill();
+    plans=normalizePlans(data.plans??[]);
+    planMode=data.planMode==='week'?'week':'flex';
+    weekAssignments=normalizeWeek(data.weekAssignments??[]);
+    trainingSessions=normalizeSessions(data.trainingSessions??{});
+    weightGoals=normalizeWeightGoals(data.weightGoals??{});
+    planUi.screen='home';planUi.selectedId=null;planUi.temporaryPlanId='';editingWeightGoal=false;trainingFromPlan=false;
+    ensureEntryIds();save();prefill();updatePlanLogContext();
     alert(tr('restored'));
   } catch {
     alert(tr('invalid'));
@@ -907,6 +937,385 @@ $('importFile').onchange = async event => {
     input.value = '';
   }
 };
+
+/* v1.9.0 – Trainingspläne und langfristige Gewichtsziele.
+   Alle bisherigen Trainingseinträge bleiben die einzige Quelle für Trainingsstatistiken. */
+Object.assign(translations.de, {
+  planNav:'Trainingsplan', trainingNav:'Training',back:'← Zurück',workoutEntries:'Trainingseinträge',
+  planFlexible:'Flexibel',planWeek:'Wochentage',planNew:'Neuen Trainingsplan erstellen',
+  planNone:'Du hast noch keinen Trainingsplan. Erstelle deinen ersten Plan!',
+  planExercises:n=>`${n} ${n===1?'Übung':'Übungen'}`,planCreate:'Trainingsplan erstellen',planEdit:'Trainingsplan bearbeiten',
+  planName:'Name des Trainingsplans',planAddExisting:'Vorhandene Übungen auswählen',planAddNew:'Neue Übung erstellen',
+  planNewExercise:'Name der neuen Übung',planSave:'Trainingsplan speichern',planDelete:'Trainingsplan löschen',
+  planDeleteConfirm:name=>`„${name}“ wirklich löschen? Deine Übungen, früheren Trainingseinträge und Zielgewichte bleiben erhalten.`,
+  planDeleteBlocked:'Bitte beende zuerst die laufende Trainingseinheit, bevor du diesen Plan löschst.',
+  planStart:'Training starten',planResume:'Laufendes Training fortsetzen',planActive:'Trainingseinheit läuft',
+  planFinish:'Training beenden',planFinished:'Training beendet!',planDone:'Erledigt',planPending:'Noch offen',
+  planTodayProgress:(done,total)=>`${done} von ${total} Übungen absolviert`,planAllDone:'Alle Übungen geschafft! Super gemacht! 👏🏼',
+  planDoneSummary:(done,total)=>`Du hast ${done} von ${total} Übungen absolviert.`,
+  planEmpty:'Bitte gib einen Namen ein und füge mindestens eine Übung hinzu.',
+  planWeekHeading:'Meine Trainingswoche',planAssigned:'Fest eingeplanter Trainingsplan',
+  planTemporary:'Ausnahmsweise anderen Plan trainieren',planNoScheduled:'Kein Training geplant',
+  planUseScheduled:'Vorgesehenen Plan verwenden',planChangeNote:'Eine einmalige Änderung verändert deinen Wochenplan nicht.',
+  planChoose:'Trainingsplan öffnen',planNoDay:'Für diesen Tag ist kein Training vorgesehen. Du kannst trotzdem einen Plan auswählen.',
+  planAlreadyActive:'Es läuft bereits eine Trainingseinheit. Bitte setze sie fort oder beende sie zuerst.',
+  planFromActive:'Training aus laufendem Plan',planGoBack:'Zurück zum Trainingsplan',
+  planSelect:'Zum Hinzufügen einfach auf eine Übung tippen:',planAlreadyExists:'Diese Übung gibt es bereits.',
+  planDrag:'Zum Sortieren den Griff mit sechs Punkten gedrückt halten und ziehen.',
+  planRemoveItem:'Nur aus diesem Plan entfernen',planDragName:name=>`${name} verschieben; mit Pfeiltasten nach oben oder unten`,
+  planHistorical:'Abgeschlossene Trainingseinheiten',planNoHistorical:'Noch keine abgeschlossenen Trainingspläne.',
+  planCancel:'Abbrechen',planDeleteYes:'Ja, löschen',planStopNote:'Auch nicht vollständig absolvierte Trainingspläne können beendet werden.',
+  planArchived:'Trainingseinheiten bleiben auch nach dem Löschen eines Plans nachvollziehbar.',
+  planNoAvailable:'Alle vorhandenen Übungen sind bereits enthalten.',
+  goalWeightTitle:'Mein langfristiges Ziel',goalCurrent:'Aktuelles Gewicht',goalTarget:'Zielgewicht',
+  goalStart:'Startgewicht',goalWantedDate:'Wunschdatum (optional)',goalProgress:'Fortschritt zum Ziel',
+  goalCreate:'Zielgewicht festlegen',goalEdit:'Ziel bearbeiten',goalRemove:'Ziel entfernen',
+  goalNoData:'Speichere zunächst ein Training mit Gewicht für diese Übung, um ein langfristiges Ziel festzulegen.',
+  goalNone:'Du kannst hier freiwillig ein langfristiges Zielgewicht festlegen. Es verändert deine Steigerungsempfehlungen nicht.',
+  goalHigher:'Das Zielgewicht muss über dem Ausgangsgewicht liegen.',goalDeleteConfirm:'Langfristiges Ziel für diese Übung entfernen?',
+  goalPositive:kg=>`Du hast dich schon ${kg} kg verbessert! Mache weiter so 👏🏼`,
+  goalNeutral:'Dein Training passt sich deinen Bedürfnissen an. Entscheidend ist, dass du kontrolliert und schmerzfrei trainierst! 💪🏼',
+  goalSame:'Bleib dran! Mit regelmäßigem Training arbeitest du Schritt für Schritt an deinem Ziel. 💪🏼',
+  goalNoCurrent:'Noch kein Gewicht dokumentiert.',goalDateDue:'Wunschdatum',goalSaved:'Ziel gespeichert.'
+});
+Object.assign(translations.en, {
+  planNav:'Training plan',trainingNav:'Training',back:'← Back',workoutEntries:'Workout entries',
+  planFlexible:'Flexible',planWeek:'Weekdays',planNew:'Create new training plan',
+  planNone:'You do not have a training plan yet. Create your first one!',
+  planExercises:n=>`${n} ${n===1?'exercise':'exercises'}`,planCreate:'Create training plan',planEdit:'Edit training plan',
+  planName:'Training plan name',planAddExisting:'Choose existing exercises',planAddNew:'Create new exercise',
+  planNewExercise:'New exercise name',planSave:'Save training plan',planDelete:'Delete training plan',
+  planDeleteConfirm:name=>`Delete “${name}”? Your exercises, previous workout entries and weight goals will be kept.`,
+  planDeleteBlocked:'Please finish the active session before deleting this plan.',
+  planStart:'Start training',planResume:'Resume active session',planActive:'Session in progress',
+  planFinish:'Finish training',planFinished:'Training finished!',planDone:'Completed',planPending:'Not yet completed',
+  planTodayProgress:(done,total)=>`${done} of ${total} exercises completed`,planAllDone:'All exercises completed! Great work! 👏🏼',
+  planDoneSummary:(done,total)=>`You completed ${done} of ${total} exercises.`,
+  planEmpty:'Enter a name and add at least one exercise.',
+  planWeekHeading:'My training week',planAssigned:'Scheduled training plan',
+  planTemporary:'Train a different plan just this time',planNoScheduled:'No training scheduled',
+  planUseScheduled:'Use scheduled plan',planChangeNote:'Changing the plan for one session does not change your weekly schedule.',
+  planChoose:'Open training plan',planNoDay:'No training is scheduled for this day. You can still select a plan.',
+  planAlreadyActive:'A training session is already active. Resume or finish it first.',
+  planFromActive:'Training from active plan',planGoBack:'Back to training plan',
+  planSelect:'Tap an exercise to add it immediately:',planAlreadyExists:'This exercise already exists.',
+  planDrag:'Hold and drag the six-dot handle to change exercise order.',
+  planRemoveItem:'Remove only from this plan',planDragName:name=>`Reorder ${name}; use up/down arrow keys`,
+  planHistorical:'Completed training sessions',planNoHistorical:'No completed training plans yet.',
+  planCancel:'Cancel',planDeleteYes:'Yes, delete',planStopNote:'You may finish a session without completing every exercise.',
+  planArchived:'Previous sessions remain available even if a plan is deleted.',
+  planNoAvailable:'All existing exercises have been added.',
+  goalWeightTitle:'My long-term goal',goalCurrent:'Current weight',goalTarget:'Target weight',
+  goalStart:'Starting weight',goalWantedDate:'Desired date (optional)',goalProgress:'Progress towards goal',
+  goalCreate:'Set weight goal',goalEdit:'Edit goal',goalRemove:'Remove goal',
+  goalNoData:'Record a workout with weight first to set a long-term goal.',
+  goalNone:'Optionally set a long-term target weight. This does not affect progression suggestions.',
+  goalHigher:'The target weight must be higher than the starting weight.',goalDeleteConfirm:'Remove the long-term goal for this exercise?',
+  goalPositive:kg=>`You've already improved by ${kg} kg! Keep it up 👏🏼`,
+  goalNeutral:'Your training adapts to your needs. What matters is controlled, pain-free movement! 💪🏼',
+  goalSame:'Keep going! Consistent training helps you work towards your goal. 💪🏼',
+  goalNoCurrent:'No weight recorded yet.',goalDateDue:'Target date',goalSaved:'Goal saved.'
+});
+
+const PLANSKEY='reuba.trainingPlans.v1';
+const PLANMODEKEY='reuba.trainingPlanMode.v1';
+const WEEKPLANKEY='reuba.trainingWeek.v1';
+const SESSIONSKEY='reuba.trainingSessions.v1';
+const WEIGHTGOALSKEY='reuba.weightGoals.v1';
+const makeId=()=>`rb-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,11)}`;
+const validPlan=p=>p&&typeof p.id==='string'&&typeof p.name==='string'&&p.name.trim()&&Array.isArray(p.items)&&p.items.every(n=>typeof n==='string');
+const normalizePlans=value=>Array.isArray(value)?value.filter(validPlan).map(p=>({id:p.id,name:p.name,items:[...new Set(p.items)]})):[];
+const normalizeWeek=value=>Array.isArray(value)&&value.length===7?value.map(v=>typeof v==='string'?v:null):Array(7).fill(null);
+const validSession=s=>s&&typeof s.id==='string'&&typeof s.planId==='string'&&typeof s.planName==='string'&&Array.isArray(s.items)&&s.items.every(x=>typeof x==='string')&&typeof s.startedAt==='string';
+function normalizeSessions(value){return {active:validSession(value?.active)?value.active:null,history:Array.isArray(value?.history)?value.history.filter(validSession):[]};}
+function normalizeWeightGoals(value){
+  const result={};
+  if(!value||typeof value!=='object'||Array.isArray(value))return result;
+  for(const [name,goal] of Object.entries(value)){
+    if(typeof name!=='string'||!goal||typeof goal!=='object'||Array.isArray(goal))continue;
+    const start=Number(goal.start),target=Number(goal.target);
+    if(Number.isFinite(start)&&start>=0&&Number.isFinite(target)&&target>start&&
+       (goal.due==null||typeof goal.due==='string'))result[name]={start,target,due:goal.due||''};
+  }
+  return result;
+}
+let plans=normalizePlans(read(PLANSKEY,'[]'));
+let planMode=localStorage.getItem(PLANMODEKEY)==='week'?'week':'flex';
+let weekAssignments=normalizeWeek(read(WEEKPLANKEY,'[null,null,null,null,null,null,null]'));
+let trainingSessions=normalizeSessions(read(SESSIONSKEY,'{"active":null,"history":[]}'));
+let weightGoals=normalizeWeightGoals(read(WEIGHTGOALSKEY,'{}'));
+let planUi={screen:'home',selectedId:null,draftId:null,draftName:'',draftItems:[],pickOpen:false,
+  selectedDay:(new Date().getDay()+6)%7,temporaryPlanId:'',showDelete:false,lastFinished:null};
+let editingWeightGoal=false;
+let trainingFromPlan=false;
+let historyPreviousTab='status';
+let planDrag=null;
+function ensureEntryIds(){
+  const used=new Set();
+  for(const entry of entries){
+    if(typeof entry.id!=='string'||!entry.id||used.has(entry.id))entry.id=makeId();
+    used.add(entry.id);
+  }
+}
+ensureEntryIds();
+function savePlanState(){
+  localStorage.setItem(PLANSKEY,JSON.stringify(plans));
+  localStorage.setItem(PLANMODEKEY,planMode);
+  localStorage.setItem(WEEKPLANKEY,JSON.stringify(weekAssignments));
+  localStorage.setItem(SESSIONSKEY,JSON.stringify(trainingSessions));
+  localStorage.setItem(WEIGHTGOALSKEY,JSON.stringify(weightGoals));
+}
+function sessionCompleted(session){
+  if(!session)return [];
+  const tagged=new Set(entries.filter(e=>e.sessionId===session.id).map(e=>e.exercise));
+  return session.items.filter(name=>tagged.has(name));
+}
+function planById(id){return plans.find(p=>p.id===id);}
+function planOpenEditor(plan){
+  planUi.screen='edit';planUi.draftId=plan?.id||null;planUi.draftName=plan?.name||'';
+  planUi.draftItems=plan?[...plan.items]:[];planUi.pickOpen=false;planUi.showDelete=false;
+  renderPlan();
+}
+function planDetail(id){
+  if(!planById(id))return;
+  planUi.screen='detail';planUi.selectedId=id;renderPlan();
+}
+function planGoHome(){planUi.screen='home';planUi.showDelete=false;renderPlan();}
+function planStart(id){
+  const p=planById(id);
+  if(!p)return;
+  if(trainingSessions.active){alert(tr('planAlreadyActive'));planUi.screen='active';renderPlan();return;}
+  trainingSessions.active={id:makeId(),planId:p.id,planName:p.name,items:[...p.items],startedAt:new Date().toISOString()};
+  planUi.screen='active';savePlanState();renderPlan();
+}
+function planFinish(){
+  const s=trainingSessions.active;if(!s)return;
+  s.endedAt=new Date().toISOString();trainingSessions.history.unshift(s);trainingSessions.active=null;
+  planUi.lastFinished=s.id;planUi.screen='finished';trainingFromPlan=false;
+  savePlanState();renderPlan();renderHistorySessions();
+}
+function planAddItem(ex){
+  if(!planUi.draftItems.some(item=>sameUserName(item,ex))){planUi.draftItems.push(ex);renderPlan();}
+}
+function planRemoveItem(index){planUi.draftItems.splice(index,1);renderPlan();}
+function planReorder(from,to){
+  if(from<0||to<0||from>=planUi.draftItems.length||to>=planUi.draftItems.length||from===to)return;
+  const [item]=planUi.draftItems.splice(from,1);planUi.draftItems.splice(to,0,item);renderPlan();
+}
+function planSaveDraft(){
+  planUi.draftName=cleanUserName(($('planDraftName')?.value)||planUi.draftName);
+  if(!planUi.draftName||!planUi.draftItems.length){alert(tr('planEmpty'));return;}
+  const id=planUi.draftId||makeId();
+  const next={id,name:planUi.draftName,items:[...planUi.draftItems]};
+  if(planUi.draftId)plans=plans.map(p=>p.id===id?next:p);
+  else plans.push(next);
+  planUi.selectedId=id;planUi.screen='detail';planUi.showDelete=false;savePlanState();renderPlan();
+}
+function planDelete(){
+  const id=planUi.draftId;
+  if(!id)return;
+  if(trainingSessions.active?.planId===id){alert(tr('planDeleteBlocked'));return;}
+  plans=plans.filter(p=>p.id!==id);
+  weekAssignments=weekAssignments.map(v=>v===id?null:v);
+  planUi.screen='home';planUi.showDelete=false;planUi.temporaryPlanId='';
+  savePlanState();renderPlan();
+}
+function planHandleExerciseFromPlan(name){
+  if(!custom.includes(name)){alert(tr('required'));return;}
+  trainingFromPlan=true;
+  goTab('log');
+  $('logExercise').value=name;
+  prefill();
+  setDate('logDate',today());
+  updatePlanLogContext();
+}
+function updatePlanLogContext(){
+  const host=$('planEntryContext');
+  if(trainingFromPlan&&trainingSessions.active){
+    host.hidden=false;
+    host.innerHTML=`<strong>${escapeHTML(tr('planFromActive'))}: ${escapeHTML(trainingSessions.active.planName)}</strong><br><button type="button" id="planEntryBack">${escapeHTML(tr('planGoBack'))}</button>`;
+    $('planEntryBack').onclick=()=>{trainingFromPlan=false;updatePlanLogContext();planUi.screen='active';goTab('plan');};
+  }else{host.hidden=true;host.innerHTML='';}
+}
+function weekdayName(index){
+  const list=language==='de'?['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag']:
+      ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  return list[index];
+}
+const weekdayShort=()=>language==='de'?['Mo','Di','Mi','Do','Fr','Sa','So']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function planHeaderBack(target){return `<button type="button" class="plan-back" data-plan-action="${target}">${escapeHTML(tr('back'))}</button>`;}
+function planActions(text, action, cls='plan-primary'){
+  return `<button type="button" class="${cls}" data-plan-action="${action}">${escapeHTML(text)}</button>`;
+}
+function renderPlan(){
+  const host=$('planWorkspace');if(!host)return;
+  let html='';
+  const s=trainingSessions.active;
+  if(planUi.screen==='home'){
+    html=`<div class="plan-switch"><button type="button" data-plan-mode="flex" aria-pressed="${planMode==='flex'}">${escapeHTML(tr('planFlexible'))}</button><button type="button" data-plan-mode="week" aria-pressed="${planMode==='week'}">${escapeHTML(tr('planWeek'))}</button></div>`;
+    if(s){const count=sessionCompleted(s).length;
+      html+=`<div class="panel"><p class="plan-muted">${escapeHTML(tr('planActive'))}: <strong>${escapeHTML(s.planName)}</strong></p><p class="plan-muted">${escapeHTML(tr('planTodayProgress',count,s.items.length))}</p>${planActions(tr('planResume'),'resume')}</div>`;}
+    if(planMode==='week'){
+      const day=planUi.selectedDay;const scheduled=planById(weekAssignments[day]);
+      const selected=planUi.temporaryPlanId?planById(planUi.temporaryPlanId):scheduled;
+      const dayOpts=plans.map(p=>`<option value="${escapeHTML(p.id)}" ${scheduled?.id===p.id?'selected':''}>${escapeHTML(p.name)}</option>`).join('');
+      const altOpts=plans.map(p=>`<option value="${escapeHTML(p.id)}" ${planUi.temporaryPlanId===p.id?'selected':''}>${escapeHTML(p.name)}</option>`).join('');
+      html+=`<div class="panel"><h2>${escapeHTML(tr('planWeekHeading'))}</h2><div class="plan-weekdays">${weekdayShort().map((abbr,i)=>`<button type="button" data-plan-day="${i}" aria-pressed="${day===i}">${escapeHTML(abbr)}<span aria-hidden="true">${weekAssignments[i]?'●':'–'}</span></button>`).join('')}</div><h3 class="plan-section-title">${escapeHTML(weekdayName(day))}</h3><label for="planWeekAssign">${escapeHTML(tr('planAssigned'))}</label><select id="planWeekAssign"><option value="">${escapeHTML(tr('planNoScheduled'))}</option>${dayOpts}</select><label for="planTemporary">${escapeHTML(tr('planTemporary'))}</label><select id="planTemporary"><option value="">${escapeHTML(tr('planUseScheduled'))}</option>${altOpts}</select><p class="plan-muted">${escapeHTML(tr('planChangeNote'))}</p>${selected?`<button type="button" class="plan-card" data-plan-open="${escapeHTML(selected.id)}"><div><strong>${escapeHTML(selected.name)}</strong><span class="sub">${escapeHTML(tr('planExercises',selected.items.length))}</span></div><span class="plan-card-arrow">›</span></button>`:`<p class="plan-muted">${escapeHTML(tr('planNoDay'))}</p>`}</div>`;
+    }else{
+      html+=plans.map(p=>`<button type="button" class="plan-card" data-plan-open="${escapeHTML(p.id)}"><div><strong>${escapeHTML(p.name)}</strong><span class="sub">${escapeHTML(tr('planExercises',p.items.length))}</span></div><span class="plan-card-arrow" aria-hidden="true">›</span></button>`).join('') || `<div class="panel"><p class="plan-muted">${escapeHTML(tr('planNone'))}</p></div>`;
+    }
+    html+=`<div class="plan-actions">${planActions('＋ '+tr('planNew'),'new','plan-secondary')}</div>`;
+  }else if(planUi.screen==='detail'){
+    const p=planById(planUi.selectedId);
+    if(!p){planUi.screen='home';renderPlan();return;}
+    html=`${planHeaderBack('home')}<div class="panel"><div class="plan-topline"><div><h2>${escapeHTML(p.name)}</h2><p class="sub">${escapeHTML(tr('planExercises',p.items.length))}</p></div><button class="plan-secondary" type="button" data-plan-action="edit">✎ ${escapeHTML(tr('planEdit'))}</button></div><div class="plan-form-line">${p.items.map((name,i)=>`<div class="plan-item"><span class="plan-item-number">${i+1}.</span><span class="plan-item-name">${escapeHTML(name)}</span></div>`).join('')}</div>${planActions('▶ '+tr('planStart'),'start')}</div>`;
+  }else if(planUi.screen==='edit'){
+    const available=custom.filter(ex=>!planUi.draftItems.some(name=>sameUserName(name,ex)));
+    html=`${planHeaderBack(planUi.draftId?'detail':'home')}<div class="panel"><h2>${escapeHTML(planUi.draftId?tr('planEdit'):tr('planCreate'))}</h2><label for="planDraftName">${escapeHTML(tr('planName'))}</label><input id="planDraftName" maxlength="100" value="${escapeHTML(planUi.draftName)}" placeholder="${escapeHTML(language==='de'?'z. B. Ganzkörpertraining':'e.g. Full body')}"><h3 class="plan-section-title">${escapeHTML(tr('exercises'))}</h3>${planUi.draftItems.map((ex,i)=>`<div class="plan-item" data-draft-index="${i}"><span class="plan-item-number">${i+1}.</span><span class="plan-item-name">${escapeHTML(ex)}</span><button type="button" class="plan-handle" aria-label="${escapeHTML(tr('planDragName',ex))}" title="${escapeHTML(tr('planDrag'))}" data-drag-index="${i}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/><circle cx="15" cy="19" r="2"/></svg></button><button type="button" class="plan-item-remove" data-plan-remove="${i}" aria-label="${escapeHTML(tr('planRemoveItem'))}" title="${escapeHTML(tr('planRemoveItem'))}">×</button></div>`).join('')}${planUi.draftItems.length>1?`<p class="plan-muted">${escapeHTML(tr('planDrag'))}</p>`:''}<div class="plan-form-line">${planActions('＋ '+tr('planAddExisting'),'pick','plan-secondary')}${planUi.pickOpen?`<div class="plan-choice"><p class="plan-muted">${escapeHTML(tr('planSelect'))}</p>${available.map(ex=>`<button type="button" class="plan-pick" data-plan-add="${escapeHTML(ex)}"><strong>${escapeHTML(ex)} <span aria-hidden="true">＋</span></strong></button>`).join('')||`<p class="plan-muted">${escapeHTML(tr('planNoAvailable'))}</p>`}</div>`:''}</div><div class="plan-form-line"><label for="planNewExercise">${escapeHTML(tr('planAddNew'))}</label><input id="planNewExercise" maxlength="160" placeholder="${escapeHTML(tr('planNewExercise'))}"><button type="button" class="plan-secondary" data-plan-action="create-exercise">＋ ${escapeHTML(tr('addExercise'))}</button></div><div class="plan-actions">${planActions(tr('planSave'),'save','plan-primary')}</div>${planUi.draftId?`<button type="button" class="danger" data-plan-action="confirm-delete">${escapeHTML(tr('planDelete'))}</button>`:''}${planUi.showDelete?`<div class="plan-confirm"><strong>${escapeHTML(tr('planDeleteConfirm',planUi.draftName))}</strong><div class="plan-actions">${planActions(tr('planCancel'),'cancel-delete','plan-secondary')}${planActions(tr('planDeleteYes'),'delete','danger')}</div></div>`:''}</div>`;
+  }else if(planUi.screen==='active' && s){
+    const done=new Set(sessionCompleted(s));const percent=s.items.length?done.size/s.items.length*100:0;
+    html=`<div class="panel"><div class="plan-topline"><div><h2>${escapeHTML(s.planName)}</h2><p class="plan-muted">${escapeHTML(tr('planActive'))}</p></div><span>💪🏼</span></div><p class="plan-muted">${escapeHTML(tr('planTodayProgress',done.size,s.items.length))}</p><div class="plan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${s.items.length}" aria-valuenow="${done.size}"><div class="plan-progress-fill" style="width:${Math.round(percent)}%"></div></div></div>${s.items.map(name=>`<button type="button" class="plan-card" data-plan-train="${escapeHTML(name)}"><span class="plan-complete-icon ${done.has(name)?'done':''}" aria-hidden="true">${done.has(name)?'✓':'○'}</span><span style="flex:1;min-width:0"><strong>${escapeHTML(name)}</strong><span class="sub">${escapeHTML(done.has(name)?tr('planDone'):tr('planPending'))}</span></span><span class="plan-card-arrow" aria-hidden="true">›</span></button>`).join('')}${done.size===s.items.length?`<div class="panel"><strong>${escapeHTML(tr('planAllDone'))}</strong></div>`:''}<div class="panel"><p class="plan-muted">${escapeHTML(tr('planStopNote'))}</p>${planActions(tr('planFinish'),'finish')}</div>`;
+  }else if(planUi.screen==='finished'){
+    const s=trainingSessions.history.find(h=>h.id===planUi.lastFinished);
+    html=`<div class="panel"><h2>✓ ${escapeHTML(tr('planFinished'))}</h2><p><strong>${escapeHTML(s?.planName||'')}</strong></p><p>${escapeHTML(tr('planDoneSummary',s?sessionCompleted(s).length:0,s?.items.length||0))}</p>${planActions(tr('back'),'home','plan-secondary')}</div>`;
+  }else{planUi.screen='home';renderPlan();return;}
+  host.innerHTML=html;
+  if(planUi.screen==='edit'&&$('planDraftName')){
+    $('planDraftName').oninput=e=>{planUi.draftName=e.target.value;};
+    initPlanDragHandles();
+  }
+}
+$('planWorkspace').addEventListener('click',e=>{
+  if(e.target.closest('.plan-handle'))return;
+  const day=e.target.closest('[data-plan-day]');
+  if(day){planUi.selectedDay=Number(day.dataset.planDay);planUi.temporaryPlanId='';renderPlan();return;}
+  const mode=e.target.closest('[data-plan-mode]');
+  if(mode){planMode=mode.dataset.planMode;planUi.temporaryPlanId='';savePlanState();renderPlan();return;}
+  const open=e.target.closest('[data-plan-open]');if(open){planDetail(open.dataset.planOpen);return;}
+  const add=e.target.closest('[data-plan-add]');if(add){planAddItem(add.dataset.planAdd);return;}
+  const remove=e.target.closest('[data-plan-remove]');if(remove){planRemoveItem(Number(remove.dataset.planRemove));return;}
+  const train=e.target.closest('[data-plan-train]');if(train){planHandleExerciseFromPlan(train.dataset.planTrain);return;}
+  const button=e.target.closest('[data-plan-action]');if(!button)return;
+  const action=button.dataset.planAction;
+  switch(action){
+    case 'home':planGoHome();break;
+    case 'new':planOpenEditor(null);break;
+    case 'detail':planDetail(planUi.draftId);break;
+    case 'edit':planOpenEditor(planById(planUi.selectedId));break;
+    case 'start':planStart(planUi.selectedId);break;
+    case 'resume':planUi.screen='active';renderPlan();break;
+    case 'finish':planFinish();break;
+    case 'pick':planUi.pickOpen=!planUi.pickOpen;renderPlan();break;
+    case 'save':planSaveDraft();break;
+    case 'confirm-delete':if(trainingSessions.active?.planId===planUi.draftId)alert(tr('planDeleteBlocked'));
+        else{planUi.showDelete=true;renderPlan();}break;
+    case 'cancel-delete':planUi.showDelete=false;renderPlan();break;
+    case 'delete':planDelete();break;
+    case 'create-exercise':{
+      const input=$('planNewExercise');const value=cleanUserName(input?.value);if(!value)return;
+      const existing=custom.find(ex=>sameUserName(ex,value));
+      if(existing){if(planUi.draftItems.some(item=>sameUserName(item,existing))){alert(tr('planAlreadyExists'));return;}planAddItem(existing);return;}
+      custom.push(value);planUi.draftItems.push(value);save();renderPlan();return;
+    }
+  }
+});
+$('planWorkspace').addEventListener('change',e=>{
+  if(e.target.id==='planWeekAssign'){
+    weekAssignments[planUi.selectedDay]=e.target.value||null;
+    planUi.temporaryPlanId='';savePlanState();renderPlan();
+  }
+  if(e.target.id==='planTemporary'){
+    planUi.temporaryPlanId=e.target.value;renderPlan();
+  }
+});
+function initPlanDragHandles(){
+  for(const handle of document.querySelectorAll('.plan-handle')){
+    handle.addEventListener('pointerdown',event=>{
+      if(event.button!=null&&event.button!==0)return;
+      const index=Number(handle.dataset.dragIndex);
+      const rows=[...document.querySelectorAll('#planWorkspace .plan-item[data-draft-index]')];
+      const centers=rows.map(row=>{const r=row.getBoundingClientRect();return r.top+r.height/2;});
+      const row=handle.closest('.plan-item');
+      planDrag={index,target:index,y:event.clientY,row,rows,centers,handle,moved:false};
+      try{handle.setPointerCapture(event.pointerId)}catch{}
+    });
+    handle.addEventListener('pointermove',event=>{
+      if(!planDrag||planDrag.handle!==handle)return;
+      const drag=planDrag,dy=event.clientY-drag.y;
+      if(Math.abs(dy)<5&&!drag.moved)return;
+      drag.moved=true;event.preventDefault();
+      drag.row.classList.add('is-dragging');drag.row.style.transform=`translateY(${dy}px)`;
+      let dest=0;
+      for(let i=0;i<drag.centers.length;i++)if(event.clientY>drag.centers[i])dest=i;
+      drag.target=dest;
+      drag.rows.forEach((r,i)=>r.classList.toggle('drag-target',i===dest&&i!==drag.index));
+    });
+    const finish=event=>{
+      if(!planDrag||planDrag.handle!==handle)return;
+      const {index,target,row,rows,moved}=planDrag;planDrag=null;
+      row.style.transform='';row.classList.remove('is-dragging');rows.forEach(r=>r.classList.remove('drag-target'));
+      if(moved)planReorder(index,target);
+    };
+    handle.addEventListener('pointerup',finish);
+    handle.addEventListener('pointercancel',finish);
+    handle.addEventListener('keydown',event=>{
+      if(event.key!=='ArrowUp'&&event.key!=='ArrowDown')return;
+      event.preventDefault();const i=Number(handle.dataset.dragIndex),next=i+(event.key==='ArrowUp'?-1:1);
+      planReorder(i,next);
+      const nextHandle=document.querySelector(`[data-drag-index="${next}"]`);
+      nextHandle?.focus();
+    });
+  }
+}
+function renderHistorySessions(){
+  const host=$('historySessions');if(!host)return;
+  const recent=trainingSessions.history;
+  host.innerHTML=`<h3 class="plan-section-title">${escapeHTML(tr('planHistorical'))}</h3>`+
+    (recent.length?recent.map(s=>{
+      const done=sessionCompleted(s).length;
+      const date=String(s.endedAt||s.startedAt).slice(0,10);
+      return `<div class="history-session"><strong>${escapeHTML(s.planName)}</strong><div class="sub">${escapeHTML(formatDate(date))} · ${escapeHTML(tr('planDoneSummary',done,s.items.length))}</div></div>`;
+    }).join(''):`<p class="plan-muted">${escapeHTML(tr('planNoHistorical'))}</p>`);
+}
+function latestWeightEntry(ex){
+  return entries.map((entry,index)=>({entry,index})).filter(x=>x.entry.exercise===ex&&hasWeight(x.entry))
+    .sort((a,b)=>b.entry.date.localeCompare(a.entry.date)||b.index-a.index)[0]?.entry;
+}
+function renderWeightGoal(){
+  const host=$('weightGoalPanel');if(!host)return;
+  const ex=$('chartExercise').value;
+  const goal=weightGoals[ex];const last=latestWeightEntry(ex);
+  let html=`<h2>${escapeHTML(tr('goalWeightTitle'))}</h2>`;
+  if(!ex){host.innerHTML=html+`<p class="plan-muted">${escapeHTML(tr('chooseExercise'))}</p>`;return;}
+  if(editingWeightGoal){
+    html+=`<form id="weightGoalForm" class="weight-goal-form"><p class="plan-muted">${escapeHTML(ex)}</p>${goal?`<p class="plan-muted">${escapeHTML(tr('goalStart'))}: ${escapeHTML(number(goal.start))} kg</p>`:''}<label for="weightGoalTarget">${escapeHTML(tr('goalTarget'))}</label><input type="number" min="0.01" step="any" id="weightGoalTarget" required value="${goal?escapeHTML(goal.target):''}"><label for="weightGoalDue">${escapeHTML(tr('goalWantedDate'))}</label><input type="date" id="weightGoalDue" value="${goal?.due||''}"><div class="plan-actions"><button class="plan-primary" type="submit">${escapeHTML(tr('save'))}</button><button class="plan-secondary" type="button" id="weightGoalCancel">${escapeHTML(tr('cancel'))}</button></div></form>`;
+  }else if(!goal){
+    html+=`<p class="plan-muted">${escapeHTML(tr(last?'goalNone':'goalNoData'))}</p>${last?`<button type="button" class="plan-secondary" id="weightGoalEdit">＋ ${escapeHTML(tr('goalCreate'))}</button>`:''}`;
+  }else{
+    const current=last?Number(last.weight):null;
+    const improvement=current==null?null:current-goal.start;
+    const percent=improvement==null?0:Math.max(0,Math.min(100,Math.round(improvement/(goal.target-goal.start)*100)));
+    const message=improvement==null?tr('goalNoCurrent'):improvement>0?tr('goalPositive',number(improvement)):
+       improvement<0?tr('goalNeutral'):tr('goalSame');
+    html+=`<p class="plan-muted">${escapeHTML(ex)}</p><div class="weight-goal-grid"><div class="weight-goal-cell"><span>${escapeHTML(tr('goalCurrent'))}</span><strong>${current==null?'–':escapeHTML(number(current)+' kg')}</strong></div><div class="weight-goal-cell"><span>${escapeHTML(tr('goalTarget'))}</span><strong>${escapeHTML(number(goal.target))} kg</strong></div></div><p class="plan-muted">${escapeHTML(tr('goalStart'))}: ${escapeHTML(number(goal.start))} kg${goal.due?` · ${escapeHTML(tr('goalDateDue'))}: ${escapeHTML(formatDate(goal.due))}`:''}</p><div class="plan-topline"><strong>${escapeHTML(tr('goalProgress'))}</strong><strong>${percent} %</strong></div><div class="plan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><div class="plan-progress-fill" style="width:${percent}%"></div></div><div class="weight-goal-message"><span aria-hidden="true">${improvement!==null&&improvement>0?'👏🏼':improvement!==null&&improvement<0?'💪🏼':'◎'}</span><span>${escapeHTML(message)}</span></div><div class="plan-actions"><button type="button" id="weightGoalEdit" class="plan-secondary">✎ ${escapeHTML(tr('goalEdit'))}</button><button type="button" id="weightGoalRemove" class="plan-secondary">${escapeHTML(tr('goalRemove'))}</button></div>`;
+  }
+  host.innerHTML=html;
+  if($('weightGoalForm')){
+    $('weightGoalForm').onsubmit=event=>{
+      event.preventDefault();const target=Number($('weightGoalTarget').value);
+      const start=goal?goal.start:Number(last?.weight);
+      if(!Number.isFinite(start)||!Number.isFinite(target)||target<=start){alert(tr('goalHigher'));return;}
+      const due=$('weightGoalDue').value;
+      weightGoals[ex]={start,target,due};editingWeightGoal=false;savePlanState();renderWeightGoal();
+    };
+    $('weightGoalCancel').onclick=()=>{editingWeightGoal=false;renderWeightGoal();};
+  }
+  if($('weightGoalEdit'))$('weightGoalEdit').onclick=()=>{editingWeightGoal=true;renderWeightGoal();};
+  if($('weightGoalRemove'))$('weightGoalRemove').onclick=()=>{
+    if(!confirm(tr('goalDeleteConfirm')))return;
+    delete weightGoals[ex];editingWeightGoal=false;savePlanState();renderWeightGoal();
+  };
+}
 
 const menuToggle = $('menuToggle'), settingsMenu = $('settingsMenu');
 function updateMenuLabel() {
@@ -935,6 +1344,7 @@ function applyLanguage() {
   updateMenuLabel();
   localizeDates();
   render();
+  updatePlanLogContext();
 }
 $('languageSelect').onchange = event => {
   language = event.target.value;
@@ -942,20 +1352,27 @@ $('languageSelect').onchange = event => {
   applyLanguage();
 };
 const tabs = [...document.querySelectorAll('[data-tab]')];
-for (const button of tabs) {
-  button.onclick = () => {
-    for (const tab of tabs) {
-      $(tab.dataset.tab).classList.toggle('hidden', tab !== button);
-      tab.classList.toggle('secondary', tab !== button);
-    }
-    $('appHeader').classList.toggle('hidden', button.dataset.tab !== 'status');
-    // Reset the entire page, not the currently hidden tab. Repeat after layout
-    // so Capacitor WebView and mobile browsers cannot retain the old position.
-    window.scrollTo(0,0);
-    requestAnimationFrame(() => window.scrollTo(0,0));
-    drawCharts();
-  };
+let currentTab='status';
+function goTab(id){
+  if(id==='history'&&currentTab!=='history')historyPreviousTab=currentTab;
+  currentTab=id;
+  document.querySelectorAll('section.tab').forEach(section=>section.classList.toggle('hidden',section.id!==id));
+  tabs.forEach(tab=>tab.classList.toggle('secondary',tab.dataset.tab!==id));
+  $('appHeader').classList.toggle('hidden',id!=='status');
+  if(id==='plan')renderPlan();
+  if(id==='history')renderHistorySessions();
+  if(id==='charts')renderWeightGoal();
+  if(id==='status')requestAnimationFrame(layoutExerciseHeadings);
+  if(id!=='log'&&trainingFromPlan){trainingFromPlan=false;updatePlanLogContext();}
+  window.scrollTo(0,0);
+  requestAnimationFrame(()=>window.scrollTo(0,0));
+  drawCharts();
 }
+for (const button of tabs)button.onclick=()=>goTab(button.dataset.tab);
+$('openHistory').onclick=()=>{
+  settingsMenu.hidden=true;menuToggle.setAttribute('aria-expanded','false');updateMenuLabel();goTab('history');
+};
+$('historyBack').onclick=()=>goTab(historyPreviousTab==='history'?'status':historyPreviousTab);
 applyLanguage();
 setDate('logDate', today());
 prefill();

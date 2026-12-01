@@ -1,4 +1,4 @@
-const CACHE = 'krafttraining-v1816-ios-indicators';
+const CACHE = 'krafttraining-v192-no-helper-buttons';
 const APP_SHELL = ['./index.html', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
