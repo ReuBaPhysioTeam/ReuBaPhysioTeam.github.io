@@ -646,7 +646,7 @@ function validateEffort(id) {
   $(id).classList.add('effort-invalid');
   $(id).setAttribute('aria-invalid','true');
   $(id === 'effort' ? 'effortError' : 'editEffortError').hidden = false;
-  $(id).focus();
+  ($(id + '-trigger') || $(id)).focus();
   return false;
 }
 for (const id of ['effort','editEffort']) $(id).addEventListener('change',()=>clearEffortError(id));
@@ -1044,7 +1044,7 @@ let planMode=localStorage.getItem(PLANMODEKEY)==='week'?'week':'flex';
 let weekAssignments=normalizeWeek(read(WEEKPLANKEY,'[null,null,null,null,null,null,null]'));
 let trainingSessions=normalizeSessions(read(SESSIONSKEY,'{"active":null,"history":[]}'));
 let weightGoals=normalizeWeightGoals(read(WEIGHTGOALSKEY,'{}'));
-let planUi={screen:'home',selectedId:null,draftId:null,draftName:'',draftItems:[],pickOpen:false,
+let planUi={screen:'home',selectedId:null,draftId:null,draftName:'',draftItems:[],
   selectedDay:(new Date().getDay()+6)%7,temporaryPlanId:'',showDelete:false,lastFinished:null};
 let editingWeightGoal=false;
 let trainingFromPlan=false;
@@ -1073,7 +1073,7 @@ function sessionCompleted(session){
 function planById(id){return plans.find(p=>p.id===id);}
 function planOpenEditor(plan){
   planUi.screen='edit';planUi.draftId=plan?.id||null;planUi.draftName=plan?.name||'';
-  planUi.draftItems=plan?[...plan.items]:[];planUi.pickOpen=false;planUi.showDelete=false;
+  planUi.draftItems=plan?[...plan.items]:[];planUi.showDelete=false;
   renderPlan();
 }
 function planDetail(id){
@@ -1171,7 +1171,7 @@ function renderPlan(){
     html=`${planHeaderBack('home')}<div class="panel"><div class="plan-topline"><div><h2>${escapeHTML(p.name)}</h2><p class="sub">${escapeHTML(tr('planExercises',p.items.length))}</p></div><button class="plan-secondary" type="button" data-plan-action="edit">✎ ${escapeHTML(tr('planEdit'))}</button></div><div class="plan-form-line">${p.items.map((name,i)=>`<div class="plan-item"><span class="plan-item-number">${i+1}.</span><span class="plan-item-name">${escapeHTML(name)}</span></div>`).join('')}</div>${planActions('▶ '+tr('planStart'),'start')}</div>`;
   }else if(planUi.screen==='edit'){
     const available=custom.filter(ex=>!planUi.draftItems.some(name=>sameUserName(name,ex)));
-    html=`${planHeaderBack(planUi.draftId?'detail':'home')}<div class="panel"><h2>${escapeHTML(planUi.draftId?tr('planEdit'):tr('planCreate'))}</h2><label for="planDraftName">${escapeHTML(tr('planName'))}</label><input id="planDraftName" maxlength="100" value="${escapeHTML(planUi.draftName)}" placeholder="${escapeHTML(language==='de'?'z. B. Ganzkörpertraining':'e.g. Full body')}"><h3 class="plan-section-title">${escapeHTML(tr('exercises'))}</h3>${planUi.draftItems.map((ex,i)=>`<div class="plan-item" data-draft-index="${i}"><span class="plan-item-number">${i+1}.</span><span class="plan-item-name">${escapeHTML(ex)}</span><button type="button" class="plan-handle" aria-label="${escapeHTML(tr('planDragName',ex))}" title="${escapeHTML(tr('planDrag'))}" data-drag-index="${i}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/><circle cx="15" cy="19" r="2"/></svg></button><button type="button" class="plan-item-remove" data-plan-remove="${i}" aria-label="${escapeHTML(tr('planRemoveItem'))}" title="${escapeHTML(tr('planRemoveItem'))}">×</button></div>`).join('')}${planUi.draftItems.length>1?`<p class="plan-muted">${escapeHTML(tr('planDrag'))}</p>`:''}<div class="plan-form-line">${planActions('＋ '+tr('planAddExisting'),'pick','plan-secondary')}${planUi.pickOpen?`<div class="plan-choice"><p class="plan-muted">${escapeHTML(tr('planSelect'))}</p>${available.map(ex=>`<button type="button" class="plan-pick" data-plan-add="${escapeHTML(ex)}"><strong>${escapeHTML(ex)} <span aria-hidden="true">＋</span></strong></button>`).join('')||`<p class="plan-muted">${escapeHTML(tr('planNoAvailable'))}</p>`}</div>`:''}</div><div class="plan-form-line"><label for="planNewExercise">${escapeHTML(tr('planAddNew'))}</label><input id="planNewExercise" maxlength="160" placeholder="${escapeHTML(tr('planNewExercise'))}"><button type="button" class="plan-secondary" data-plan-action="create-exercise">＋ ${escapeHTML(tr('addExercise'))}</button></div><div class="plan-actions">${planActions(tr('planSave'),'save','plan-primary')}</div>${planUi.draftId?`<button type="button" class="danger" data-plan-action="confirm-delete">${escapeHTML(tr('planDelete'))}</button>`:''}${planUi.showDelete?`<div class="plan-confirm"><strong>${escapeHTML(tr('planDeleteConfirm',planUi.draftName))}</strong><div class="plan-actions">${planActions(tr('planCancel'),'cancel-delete','plan-secondary')}${planActions(tr('planDeleteYes'),'delete','danger')}</div></div>`:''}</div>`;
+    html=`${planHeaderBack(planUi.draftId?'detail':'home')}<div class="panel"><h2>${escapeHTML(planUi.draftId?tr('planEdit'):tr('planCreate'))}</h2><label for="planDraftName">${escapeHTML(tr('planName'))}</label><input id="planDraftName" maxlength="100" value="${escapeHTML(planUi.draftName)}" placeholder="${escapeHTML(language==='de'?'z. B. Ganzkörpertraining':'e.g. Full body')}"><h3 class="plan-section-title">${escapeHTML(tr('exercises'))}</h3>${planUi.draftItems.map((ex,i)=>`<div class="plan-item" data-draft-index="${i}"><span class="plan-item-number">${i+1}.</span><span class="plan-item-name">${escapeHTML(ex)}</span><button type="button" class="plan-handle" aria-label="${escapeHTML(tr('planDragName',ex))}" title="${escapeHTML(tr('planDrag'))}" data-drag-index="${i}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="5" r="2"/><circle cx="15" cy="5" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="9" cy="19" r="2"/><circle cx="15" cy="19" r="2"/></svg></button><button type="button" class="plan-item-remove" data-plan-remove="${i}" aria-label="${escapeHTML(tr('planRemoveItem'))}" title="${escapeHTML(tr('planRemoveItem'))}">×</button></div>`).join('')}${planUi.draftItems.length>1?`<p class="plan-muted">${escapeHTML(tr('planDrag'))}</p>`:''}<div class="plan-form-line"><button type="button" class="plan-secondary" id="planPickButton">＋ ${escapeHTML(tr('planAddExisting'))}</button><select id="planPickExercise" data-select-button="planPickButton"><option hidden value=""></option>${available.map(ex=>`<option value="${escapeHTML(ex)}">${escapeHTML(ex)}</option>`).join('') || `<option disabled>${escapeHTML(tr('planNoAvailable'))}</option>`}</select></div><div class="plan-form-line"><label for="planNewExercise">${escapeHTML(tr('planAddNew'))}</label><input id="planNewExercise" maxlength="160" placeholder="${escapeHTML(tr('planNewExercise'))}"><button type="button" class="plan-secondary" data-plan-action="create-exercise">＋ ${escapeHTML(tr('addExercise'))}</button></div><div class="plan-actions">${planActions(tr('planSave'),'save','plan-primary')}</div>${planUi.draftId?`<button type="button" class="danger" data-plan-action="confirm-delete">${escapeHTML(tr('planDelete'))}</button>`:''}${planUi.showDelete?`<div class="plan-confirm"><strong>${escapeHTML(tr('planDeleteConfirm',planUi.draftName))}</strong><div class="plan-actions">${planActions(tr('planCancel'),'cancel-delete','plan-secondary')}${planActions(tr('planDeleteYes'),'delete','danger')}</div></div>`:''}</div>`;
   }else if(planUi.screen==='active' && s){
     const done=new Set(sessionCompleted(s));const percent=s.items.length?done.size/s.items.length*100:0;
     html=`<div class="panel"><div class="plan-topline"><div><h2>${escapeHTML(s.planName)}</h2><p class="plan-muted">${escapeHTML(tr('planActive'))}</p></div><span>💪🏼</span></div><p class="plan-muted">${escapeHTML(tr('planTodayProgress',done.size,s.items.length))}</p><div class="plan-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${s.items.length}" aria-valuenow="${done.size}"><div class="plan-progress-fill" style="width:${Math.round(percent)}%"></div></div></div>${s.items.map(name=>`<button type="button" class="plan-card" data-plan-train="${escapeHTML(name)}"><span class="plan-complete-icon ${done.has(name)?'done':''}" aria-hidden="true">${done.has(name)?'✓':'○'}</span><span style="flex:1;min-width:0"><strong>${escapeHTML(name)}</strong><span class="sub">${escapeHTML(done.has(name)?tr('planDone'):tr('planPending'))}</span></span><span class="plan-card-arrow" aria-hidden="true">›</span></button>`).join('')}${done.size===s.items.length?`<div class="panel"><strong>${escapeHTML(tr('planAllDone'))}</strong></div>`:''}<div class="panel"><p class="plan-muted">${escapeHTML(tr('planStopNote'))}</p>${planActions(tr('planFinish'),'finish')}</div>`;
@@ -1192,7 +1192,6 @@ $('planWorkspace').addEventListener('click',e=>{
   const mode=e.target.closest('[data-plan-mode]');
   if(mode){planMode=mode.dataset.planMode;planUi.temporaryPlanId='';savePlanState();renderPlan();return;}
   const open=e.target.closest('[data-plan-open]');if(open){planDetail(open.dataset.planOpen);return;}
-  const add=e.target.closest('[data-plan-add]');if(add){planAddItem(add.dataset.planAdd);return;}
   const remove=e.target.closest('[data-plan-remove]');if(remove){planRemoveItem(Number(remove.dataset.planRemove));return;}
   const train=e.target.closest('[data-plan-train]');if(train){planHandleExerciseFromPlan(train.dataset.planTrain);return;}
   const button=e.target.closest('[data-plan-action]');if(!button)return;
@@ -1205,7 +1204,6 @@ $('planWorkspace').addEventListener('click',e=>{
     case 'start':planStart(planUi.selectedId);break;
     case 'resume':planUi.screen='active';renderPlan();break;
     case 'finish':planFinish();break;
-    case 'pick':planUi.pickOpen=!planUi.pickOpen;renderPlan();break;
     case 'save':planSaveDraft();break;
     case 'confirm-delete':if(trainingSessions.active?.planId===planUi.draftId)alert(tr('planDeleteBlocked'));
         else{planUi.showDelete=true;renderPlan();}break;
@@ -1220,6 +1218,7 @@ $('planWorkspace').addEventListener('click',e=>{
   }
 });
 $('planWorkspace').addEventListener('change',e=>{
+  if(e.target.id==='planPickExercise'&&e.target.value)planAddItem(e.target.value);
   if(e.target.id==='planWeekAssign'){
     weekAssignments[planUi.selectedDay]=e.target.value||null;
     planUi.temporaryPlanId='';savePlanState();renderPlan();
@@ -1376,6 +1375,7 @@ $('historyBack').onclick=()=>goTab(historyPreviousTab==='history'?'status':histo
 applyLanguage();
 setDate('logDate', today());
 prefill();
+initSelectMenus();
 // Safari may restore a frozen page from its back-forward cache without running
 // initial scripts. Refresh the indicators and layout when it comes back.
 window.addEventListener('pageshow', event => {
@@ -1384,4 +1384,256 @@ window.addEventListener('pageshow', event => {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'})
     .then(registration => registration.update()).catch(() => {});
+}
+
+function initSelectMenus() {
+  const selector = 'select:not([multiple]):not([size])';
+  const controls = new WeakMap();
+  const popup = document.createElement('div');
+  popup.className = 'select-menu';
+  popup.id = 'select-menu';
+  popup.setAttribute('role', 'listbox');
+  popup.hidden = true;
+  document.body.append(popup);
+  let active;
+  let current = -1;
+  let typeAhead = '';
+  let lastTyped = 0;
+
+  function sync(select, control) {
+    if (control.button.disabled !== select.disabled) control.button.disabled = select.disabled;
+    const label = select.labels[0]?.textContent.trim() || select.getAttribute('aria-label');
+    const value = select.selectedOptions[0]?.label;
+    if (!control.custom) {
+      control.button.setAttribute('aria-label', [label, value].filter(Boolean).join(': ') || '');
+    }
+    for (const attr of ['aria-invalid', 'aria-describedby']) {
+      const value = select.getAttribute(attr);
+      if (control.button.getAttribute(attr) === value) continue;
+      if (value === null) control.button.removeAttribute(attr);
+      else control.button.setAttribute(attr, value);
+    }
+    return label || control.button.textContent.trim();
+  }
+
+  function enhance(select) {
+    const known = controls.get(select);
+    if (known) {
+      sync(select, known);
+      return;
+    }
+    const custom = Boolean(select.dataset.selectButton);
+    const button = custom ? $(select.dataset.selectButton) : document.createElement('button');
+    if (!custom) {
+      const wrap = document.createElement('span');
+      wrap.className = 'select-control';
+      select.before(wrap);
+      wrap.append(select, button);
+      button.id = select.id + '-trigger';
+      button.className = 'select-trigger';
+      button.type = 'button';
+    }
+    select.classList.add('select-source');
+    select.tabIndex = -1;
+    select.setAttribute('aria-hidden', 'true');
+    button.setAttribute('role', 'combobox');
+    if (select.required) button.setAttribute('aria-required', 'true');
+    button.setAttribute('aria-haspopup', 'listbox');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-controls', popup.id);
+    const control = {select, button, custom};
+    controls.set(select, control);
+    sync(select, control);
+    button.addEventListener('click', () => {
+      if (active === control) close();
+      else open(control);
+    });
+    button.addEventListener('focus', () => sync(select, control));
+    button.addEventListener('keydown', event => useKeyboard(event, control));
+  }
+
+  function close() {
+    if (!active) return;
+    active.button.setAttribute('aria-expanded', 'false');
+    active.button.removeAttribute('aria-activedescendant');
+    popup.hidden = true;
+    active = null;
+  }
+
+  function place() {
+    if (!active) return;
+    const {button} = active;
+    const anchor = button.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const left = (viewport?.offsetLeft || 0) + 8;
+    const right = left + (viewport?.width || document.documentElement.clientWidth) - 16;
+    const top = (viewport?.offsetTop || 0) + 8;
+    const bottom = top + (viewport?.height || window.innerHeight) - 16;
+    if (!button.isConnected || !button.getClientRects().length || anchor.bottom <= top || anchor.top >= bottom) {
+      close();
+      return;
+    }
+    const width = Math.min(Math.max(anchor.width, 240), right - left);
+    popup.style.width = width + 'px';
+    const below = bottom - anchor.bottom - 4;
+    const above = anchor.top - top - 4;
+    const desired = Math.min(320, popup.scrollHeight + 2);
+    const flip = below < desired && above > below;
+    const height = Math.min(desired, flip ? above : below);
+    if (height <= 0) {
+      close();
+      return;
+    }
+    popup.style.maxHeight = height + 'px';
+    popup.style.left = Math.max(left, Math.min(anchor.left, right - width)) + 'px';
+    popup.style.top = (flip ? anchor.top - 4 - popup.offsetHeight : anchor.bottom + 4) + 'px';
+  }
+
+  function moveTo(index) {
+    if (!active || index < 0 || !popup.children[index]) return;
+    popup.children[current]?.removeAttribute('data-current');
+    current = index;
+    const row = popup.children[index];
+    row.dataset.current = '';
+    active.button.setAttribute('aria-activedescendant', row.id);
+    if (row.offsetTop < popup.scrollTop) popup.scrollTop = row.offsetTop;
+    const clipped = row.offsetTop + row.offsetHeight - popup.scrollTop - popup.clientHeight;
+    if (clipped > 0) popup.scrollTop += clipped;
+  }
+
+  function open(control) {
+    close();
+    const {select, button} = control;
+    button.focus({preventScroll:true});
+    popup.setAttribute('aria-label', sync(select, control));
+    popup.replaceChildren();
+    for (const [index, option] of Array.from(select.options).entries()) {
+      if (option.hidden) continue;
+      const row = document.createElement('div');
+      row.id = 'select-menu-option-' + index;
+      row.dataset.option = index;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', String(index === select.selectedIndex));
+      if (option.disabled || option.parentElement.disabled) row.setAttribute('aria-disabled', 'true');
+      row.textContent = option.label;
+      popup.append(row);
+    }
+    if (!popup.childElementCount) return;
+    // Keep popups inside the modal top layer or settings' outside-click boundary.
+    (button.closest('dialog, #settingsMenu') || document.body).append(popup);
+    active = control;
+    current = -1;
+    typeAhead = '';
+    lastTyped = 0;
+    button.setAttribute('aria-expanded', 'true');
+    popup.hidden = false;
+    popup.scrollTop = 0;
+    place();
+    const selected = popup.querySelector('[aria-selected="true"]:not([aria-disabled])');
+    moveTo(selected ? Array.from(popup.children).indexOf(selected) : firstEnabled());
+  }
+
+  function firstEnabled() {
+    return Array.from(popup.children).findIndex(row => !row.hasAttribute('aria-disabled'));
+  }
+
+  function choose(row) {
+    if (!active || !row || row.hasAttribute('aria-disabled')) return;
+    const {select, button} = active;
+    close();
+    button.focus({preventScroll:true});
+    const index = Number(row.dataset.option);
+    if (select.selectedIndex === index) return;
+    select.selectedIndex = index;
+    select.dispatchEvent(new Event('input', {bubbles:true}));
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    if (select.isConnected) sync(select, controls.get(select));
+    else queueMicrotask(() => {
+      // Week and plan editor selections replace their own markup.
+      if (document.activeElement === document.body) $(button.id)?.focus({preventScroll:true});
+    });
+  }
+
+  function useKeyboard(event, control) {
+    const {key} = event;
+    if (key === 'Tab') {
+      close();
+      return;
+    }
+    if (active !== control) {
+      if (key === 'ArrowDown' || key === 'ArrowUp') {
+        event.preventDefault();
+        open(control);
+      }
+      return;
+    }
+    if (key === 'Enter' || key === ' ') {
+      event.preventDefault();
+      choose(popup.children[current]);
+      return;
+    }
+    const rows = Array.from(popup.children);
+    const enabled = rows.map((row, i) => row.hasAttribute('aria-disabled') ? -1 : i).filter(i => i >= 0);
+    if (['ArrowDown','ArrowUp','Home','End'].includes(key)) {
+      event.preventDefault();
+      if (key === 'Home') moveTo(enabled[0] ?? -1);
+      else if (key === 'End') moveTo(enabled.at(-1) ?? -1);
+      else {
+        const step = key === 'ArrowDown' ? 1 : -1;
+        const next = enabled.indexOf(current) + step;
+        moveTo(enabled[Math.min(enabled.length - 1, Math.max(0, next))] ?? -1);
+      }
+    } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      const now = Date.now();
+      typeAhead = (now - lastTyped < 700 ? typeAhead : '') + key.toLocaleLowerCase();
+      lastTyped = now;
+      const index = enabled.find(i => rows[i].textContent.toLocaleLowerCase().startsWith(typeAhead));
+      if (index !== undefined) moveTo(index);
+    }
+  }
+
+  popup.addEventListener('mousedown', event => event.preventDefault());
+  popup.addEventListener('click', event => choose(event.target.closest('[data-option]')));
+  document.addEventListener('click', event => {
+    const label = event.target.closest('label');
+    const control = label && controls.get(label.control);
+    if (control) {
+      event.preventDefault();
+      control.button.focus({preventScroll:true});
+      control.button.click();
+      return;
+    }
+    if (active && !active.button.contains(event.target) && !popup.contains(event.target)) close();
+  }, true);
+  document.addEventListener('invalid', event => {
+    const control = controls.get(event.target);
+    if (!control) return;
+    event.preventDefault();
+    if (['effort', 'editEffort'].includes(event.target.id)) validateEffort(event.target.id);
+    else control.button.focus();
+  }, true);
+  document.addEventListener('keydown', event => {
+    if (active && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    }
+  }, true);
+  window.addEventListener('scroll', event => { if (event.target !== popup) place(); }, {capture:true, passive:true});
+  window.addEventListener('resize', place);
+  window.visualViewport?.addEventListener('resize', place);
+  window.visualViewport?.addEventListener('scroll', place);
+
+  document.querySelectorAll(selector).forEach(enhance);
+  // Dynamic plan sections are rebuilt with innerHTML. One observer handles all
+  // replacement controls and refreshes the accessible text after app updates.
+  new MutationObserver(records => {
+    if (records.every(record => popup.contains(record.target))) return;
+    document.querySelectorAll(selector).forEach(enhance);
+    if (active && (active.button.disabled || !active.button.getClientRects().length)) close();
+  }).observe(document.body, {
+    subtree:true, childList:true,
+    attributes:true, attributeFilter:['aria-invalid','disabled','hidden','open','selected']
+  });
 }
