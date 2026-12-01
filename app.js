@@ -78,35 +78,27 @@ Object.assign(translations.de, {
   effortRequired:'Bitte gib an, wie sich die Belastung angefühlt hat.',
   controlledLabel:'Kontrolliert ausgeführt',painFreeLabel:'Ohne Schmerzen ausgeführt',
   progressIncrease:'Steigerungsempfehlung anzeigen',progressReduce:'Erleichterungsempfehlung anzeigen',
-  adviceEasyTitle:'Das hast du klasse gemacht! 💙',adviceRightTitle:'Das hast du klasse gemacht! 💙',
-  adviceNextTitle:'Ein weiterer Schritt geschafft! 🏅',adviceHardTitle:'So wird es leichter 💙',
-  adviceSafetyTitle:'Danke für dein Training! 💙',
-  adviceEasyCaution:'Wir freuen uns, dass du die Übung geschafft hast! Bitte steigere die Belastung noch nicht, solange die Ausführung nicht kontrolliert und schmerzfrei war.',
-  adviceEasyDisabled:'Wir freuen uns über dein Training! Für diese Übung sind Steigerungsempfehlungen deaktiviert. Bleibe bei deinen individuellen Trainingsvorgaben.',
-  adviceSafety:'Du hast dein Training eingetragen. Eine Steigerung empfehlen wir nur, wenn die Ausführung kontrolliert und schmerzfrei war. Bei Schmerzen bitte die Übung nicht steigern und fachlichen Rat einholen.',
-  adviceRepsEasy:(sets,reps,step,total)=>'Wir freuen uns über deinen Fortschritt! Du hast die Übung super gemeistert und bist bereit für den nächsten Schritt. Beim nächsten Training darfst du dich an eine Steigerung wagen! 💪',
-  adviceRepsRight:(sets,reps,step,total)=>`Du hast an drei Trainingstagen dasselbe Gewicht sowie dieselbe Satz- und Wiederholungszahl als passend bewertet. Versuche als Nächstes ${step} zusätzliche Wiederholungen pro Satz: ${sets} Sätze mit jeweils ${reps} Wiederholungen. Erst danach kannst du gegebenenfalls eine kleine Gewichtssteigerung erwägen.`,
-  adviceWeight:(from,to)=>`Du hast die zusätzlichen Wiederholungen geschafft! Wenn die Ausführung kontrolliert und schmerzfrei blieb und keine therapeutische Grenze gilt, kannst du beim nächsten Mal eine kleine Gewichtssteigerung von ${from} kg auf ${to} kg ausprobieren. Das Gewicht wird nicht automatisch verändert.`,
-  adviceVariant:'Du hast die zusätzlichen Wiederholungen geschafft! Für diese Übung wurde kein Gewicht hinterlegt. Eine anspruchsvollere Variante kann eventuell sinnvoll sein – bitte individuelle therapeutische Vorgaben berücksichtigen.',
-  adviceHard:(weight,step)=> weight ? `Danke für deine ehrliche Einschätzung! Versuche beim nächsten Training zunächst etwas weniger Gewicht (z. B. ungefähr ${step} kg weniger) bei sauberer Ausführung. Reicht das nicht aus, reduziere anschließend die Wiederholungen. Bei Schmerzen die Übung unterbrechen und therapeutisch abklären.` : 'Danke für deine ehrliche Einschätzung! Falls möglich, verringere zunächst den Widerstand bzw. erleichtere die Übung. Reicht das nicht aus, reduziere anschließend die Wiederholungen. Bei Schmerzen die Übung unterbrechen und therapeutisch abklären.',
-  adviceFooter:'Dies ist ein freiwilliger Trainingshinweis, keine medizinische Freigabe. Technisch saubere, schmerzfreie Ausführung und therapeutische Vorgaben haben Vorrang.'
+  adviceEasyTitle:'Das hast du klasse gemacht!', adviceEasyIntro:'Bereit für den nächsten Schritt! 👏🏼',
+  adviceHardTitle:'Passe dein Training an', adviceHardIntro:'Beim nächsten Training etwas leichter trainieren.',
+  adviceNextWorkout:'Empfehlung für dein nächstes Training', adviceUnderstood:'Verstanden',
+  adviceExerciseTitle: exercise => `${exercise} – Nächstes Training`,
+  adviceRepsUnit:'Wdh.', adviceReps:'Wiederholungen pro Satz', adviceWeight:'Trainingsgewicht',
+  adviceRepsIncrease:'Empfohlene Wiederholungssteigerung pro Satz',
+  adviceRepsDecrease:'Empfohlene Verringerung der Wiederholungen pro Satz',
+  adviceWeightIncrease:'Empfohlene Gewichtssteigerung', adviceWeightDecrease:'Empfohlene Gewichtsreduktion'
 });
 Object.assign(translations.en, {
   effortRequired:'Please select how the exercise felt.',
   controlledLabel:'Performed with control',painFreeLabel:'Performed without pain',
   progressIncrease:'Show progression suggestion',progressReduce:'Show easing suggestion',
-  adviceEasyTitle:'You did a great job! 💙',adviceRightTitle:'You did a great job! 💙',
-  adviceNextTitle:'Another milestone reached! 🏅',adviceHardTitle:'Ways to make it easier 💙',
-  adviceSafetyTitle:'Thanks for your workout! 💙',
-  adviceEasyCaution:'We are glad you completed this exercise! Please do not increase the difficulty unless the movement was controlled and pain-free.',
-  adviceEasyDisabled:'We are happy you completed your workout! Progression suggestions are disabled for this exercise. Follow your individual training instructions.',
-  adviceSafety:'Your workout is saved. We only suggest progressing when movement was controlled and pain-free. With pain, do not increase the load; seek professional advice.',
-  adviceRepsEasy:(sets,reps,step,total)=>'We are delighted with your progress! You did a great job with this exercise and are ready for the next step. At your next workout, you can try increasing the challenge! 💪',
-  adviceRepsRight:(sets,reps,step,total)=>`On three workout days, you reported the same weight, sets and repetitions as about right. Try ${step} additional repetitions per set: ${sets} sets of ${reps} repetitions. A small weight increase can be considered as a later step.`,
-  adviceWeight:(from,to)=>`You achieved the additional repetitions! If your technique was controlled and pain-free and there are no therapeutic limits, you could try a small weight increase from ${from} kg to ${to} kg next time. Weight is never changed automatically.`,
-  adviceVariant:'You achieved the extra repetitions! No weight is recorded for this exercise. A harder variation might be appropriate, taking any therapeutic limits into account.',
-  adviceHard:(weight,step)=> weight ? `Thanks for your feedback. Next time, first try a little less weight (e.g. about ${step} kg less), with good technique. If it still feels too hard, reduce repetitions. If there is pain, stop and seek professional advice.` : 'Thanks for your feedback. First try reducing resistance or choosing an easier variation. If it is still too hard, reduce repetitions. If there is pain, stop and seek professional advice.',
-  adviceFooter:'This is an optional training hint, not medical clearance. Controlled, pain-free movement and therapeutic instructions take priority.'
+  adviceEasyTitle:'You did a great job!', adviceEasyIntro:'Ready for the next step! 👏🏼',
+  adviceHardTitle:'Adjust your workout', adviceHardIntro:'Go a little lighter in your next workout.',
+  adviceNextWorkout:'Recommendation for your next workout', adviceUnderstood:'Got it',
+  adviceExerciseTitle: exercise => `${exercise} – Next workout`,
+  adviceRepsUnit:'reps', adviceReps:'Repetitions per set', adviceWeight:'Training weight',
+  adviceRepsIncrease:'Recommended increase in repetitions per set',
+  adviceRepsDecrease:'Recommended reduction in repetitions per set',
+  adviceWeightIncrease:'Recommended weight increase', adviceWeightDecrease:'Recommended weight reduction'
 });
 
 const $ = id => document.getElementById(id);
@@ -355,26 +347,47 @@ const controlled = entry => entry.controlled === true || (entry.controlled == nu
 const painFree = entry => entry.painFree === true || (entry.painFree == null && entry.techniqueOk === true);
 const safeForIncrease = entry => controlled(entry) && painFree(entry);
 const sameWeight = (a,b) => String(a ?? '') === String(b ?? '');
-const suggestionSignature = advice => advice ? JSON.stringify(advice) : '';
 function recommendationFor(exercise) {
   const cfg = settingsFor(exercise);
   const history = entries.map((entry,i)=>({entry,i})).filter(({entry}) =>
     entry.exercise === exercise && isValidRecordedDay(entry.date)).sort((a,b) =>
     a.entry.date.localeCompare(b.entry.date) || a.i-b.i);
-  let advice = null;
+  let pending = null;
+  let stage = null;
+  let reducedWeight = null;
   let rightRun = {signature:'',count:0,lastDay:''};
+
   for (const {entry} of history) {
+    const previous = pending;
+    // A recommendation is for the next workout only. The progression stage
+    // can still wait for its target without showing an already used suggestion.
+    pending = null;
     const effort = entry.effort;
     const reps = Number(entry.reps), sets = Number(entry.sets);
     const weight = hasWeight(entry) ? Number(entry.weight) : null;
     if (!Number.isFinite(reps) || reps < 1 || !Number.isInteger(sets) || sets < 1) continue;
+
     if (effort === 'hard') {
-      advice = {kind:'reduce',weight,step:cfg.increaseKg};
+      stage = null;
       rightRun = {signature:'',count:0,lastDay:''};
+      if (weight !== reducedWeight) reducedWeight = null;
+      if (weight != null && weight >= 0 && previous?.kind === 'reduce' &&
+          previous.metric === 'weight' && weight <= previous.to) {
+        reducedWeight = weight;
+      }
+      if (weight != null && weight > 0 && reducedWeight === null) {
+        const to = Math.max(0, Math.round((weight - cfg.increaseKg) * 100) / 100);
+        if (to < weight) pending = {kind:'reduce',metric:'weight',from:weight,to,entryId:entry.id};
+      } else {
+        const to = Math.max(1, reps - cfg.increaseReps);
+        if (to < reps) pending = {kind:'reduce',metric:'reps',from:reps,to,entryId:entry.id};
+      }
       continue;
     }
+
+    reducedWeight = null;
     if (!cfg.enabled || !safeForIncrease(entry) || !['easy','right'].includes(effort)) {
-      advice = null;
+      stage = null;
       rightRun = {signature:'',count:0,lastDay:''};
       continue;
     }
@@ -383,55 +396,57 @@ function recommendationFor(exercise) {
       if (rightRun.signature !== signature) rightRun = {signature,count:0,lastDay:''};
       if (rightRun.lastDay !== entry.date) {rightRun.count++;rightRun.lastDay=entry.date;}
     } else rightRun = {signature:'',count:0,lastDay:''};
-    if (advice?.kind === 'reps') {
-      const same = sameWeight(weight,advice.weight) && sets === advice.sets;
-      if (same && reps >= advice.targetReps) {
-        advice = weight != null && weight > 0 ?
-          {kind:'weight',fromWeight:weight,toWeight:Math.round((weight+cfg.increaseKg)*100)/100} :
-          {kind:'variant'};
+    if (stage?.kind === 'reps') {
+      const same = sameWeight(weight,stage.weight) && sets === stage.sets;
+      if (same && reps >= stage.targetReps) {
+        const to = weight > 0 ? Math.round((weight + cfg.increaseKg) * 100) / 100 : null;
+        if (Number.isFinite(to) && to > weight) {
+          stage = {kind:'weight',targetWeight:to};
+          pending = {kind:'increase',metric:'weight',from:weight,to,entryId:entry.id};
+        } else {
+          // A change of exercise variant has no numeric recommendation.
+          stage = {kind:'variant'};
+        }
         rightRun = {signature:'',count:0,lastDay:''};
         continue;
       }
-      if (same) continue; // Wait for the suggested reps at the same load.
-      advice = null; // Changed exercise parameters; restart this progression cycle.
-    } else if (advice?.kind === 'weight' || advice?.kind === 'variant') {
-      if (advice.kind === 'weight' && weight != null && weight < advice.toWeight) continue;
-      advice = null;
-    } else if (advice?.kind === 'reduce') advice = null;
+      if (same) continue;
+      stage = null;
+    } else if (stage?.kind === 'weight' || stage?.kind === 'variant') {
+      if (stage.kind === 'weight' && weight != null && weight < stage.targetWeight) continue;
+      stage = null;
+    }
     if (effort === 'easy' || (effort === 'right' && rightRun.count >= 3)) {
-      // The UI stores repetitions PER SET. The configured increase applies
-      // directly to each set, not to the sum of repetitions.
-      advice = {kind:'reps',weight,sets,baseReps:reps,increaseReps:cfg.increaseReps,
-        targetReps:reps+cfg.increaseReps,source:effort};
+      const targetReps = reps + cfg.increaseReps;
+      if (targetReps > reps && Number.isFinite(targetReps)) {
+        stage = {kind:'reps',weight,sets,targetReps};
+        pending = {kind:'increase',metric:'reps',from:reps,to:targetReps,entryId:entry.id};
+      }
       rightRun = {signature:'',count:0,lastDay:''};
     }
   }
-  return advice;
+  return pending;
 }
-function recommendationContent(advice) {
-  if (!advice) return null;
-  if (advice.kind === 'reduce') return {
-    title:tr('adviceHardTitle'),body:tr('adviceHard',advice.weight != null && advice.weight > 0,number(advice.step)),icon:'💙',kind:'reduce'
-  };
-  // A progression recommendation always uses the same encouraging message,
-  // whether it was triggered by "easy", three consecutive "about right"
-  // sessions, or by reaching the next repetitions/weight step.
-  if (['reps', 'weight', 'variant'].includes(advice.kind)) return {
-    title:tr('adviceEasyTitle'),body:tr('adviceRepsEasy'),icon:'💙',kind:'increase',includeFooter:false
-  };
-  return null;
-}
-function showRecommendation(advice) {
-  const content = recommendationContent(advice);
-  if (!content) return;
-  showAdviceWindow(content);
-}
-function showAdviceWindow(content) {
+function showRecommendation(advice, exercise) {
+  if (!advice) return;
   const dialog = $('recommendationDialog');
-  $('recommendationTitle').textContent = content.title;
-  $('recommendationIcon').textContent = content.icon;
-  $('recommendationText').textContent = content.body + (content.includeFooter === false ? '' : '\n\n' + tr('adviceFooter'));
-  dialog.dataset.kind = content.kind;
+  const reduction = advice.kind === 'reduce';
+  const weight = advice.metric === 'weight';
+  const intro = $('recommendationIntro');
+  const prompt = $('recommendationPrompt');
+  $('recommendationTitle').textContent = exercise
+    ? tr('adviceExerciseTitle', exercise)
+    : tr(reduction ? 'adviceHardTitle' : 'adviceEasyTitle');
+  intro.textContent = tr(reduction ? 'adviceHardIntro' : 'adviceEasyIntro');
+  intro.hidden = Boolean(exercise);
+  prompt.hidden = Boolean(exercise);
+  const unit = weight ? 'kg' : tr('adviceRepsUnit');
+  $('recommendationFrom').textContent = `${number(advice.from)} ${unit}`;
+  $('recommendationTo').textContent = `${number(advice.to)} ${unit}`;
+  const detail = weight ? 'Weight' : 'Reps';
+  $('recommendationMetric').textContent = tr(exercise
+    ? `advice${detail}${reduction ? 'Decrease' : 'Increase'}`
+    : `advice${detail}`);
   dialog.showModal();
 }
 function arrowButton(exercise, advice) {
@@ -606,7 +621,7 @@ $('exerciseList').onclick = event => {
     return;
   }
   if (action === 'progress') { openProgressSettings(exercise); return; }
-  if (action === 'advice') { showRecommendation(recommendationFor(exercise)); return; }
+  if (action === 'advice') { showRecommendation(recommendationFor(exercise), exercise); return; }
   noteExercise = exercise;
   openNote(exercise, exerciseNotes.get(exercise) || '', action === 'note');
 };
@@ -670,28 +685,12 @@ $('saveLog').onclick = () => {
   if (!exercise) return alert(tr('required'));
   const values = workoutValues();
   if (!values) return;
-  const oldAdvice = recommendationFor(exercise);
-  entries.push({id:makeId(),exercise, ...values, ...(trainingSessions.active && trainingSessions.active.items.includes(exercise) ? {sessionId:trainingSessions.active.id}: {})});
+  const entry = {id:makeId(),exercise, ...values, ...(trainingSessions.active && trainingSessions.active.items.includes(exercise) ? {sessionId:trainingSessions.active.id}: {})};
+  entries.push(entry);
   $('notes').value = '';
   save();
-  const newAdvice = recommendationFor(exercise);
-  // Every too-hard rating provides immediate assistance. Every easy rating gets
-  // encouragement; for 'right' only announce newly unlocked progression steps.
-  if (values.effort === 'hard') showRecommendation(newAdvice);
-  else if (values.effort === 'easy') {
-    // Always celebrate an easy workout; only encourage progression when safe
-    // and enabled. Never replace the celebration with the generic safety dialog.
-    if (!safeForIncrease(values)) {
-      showAdviceWindow({title:tr('adviceSafetyTitle'),body:tr('adviceEasyCaution'),icon:'💙',kind:'neutral'});
-    } else if (!settingsFor(exercise).enabled) {
-      showAdviceWindow({title:tr('adviceSafetyTitle'),body:tr('adviceEasyDisabled'),icon:'💙',kind:'neutral'});
-    } else if (newAdvice && newAdvice.kind !== 'reduce') {
-      showRecommendation(newAdvice);
-    } else {
-      showAdviceWindow({title:tr('adviceEasyTitle'),body:tr('adviceRepsEasy'),icon:'💙',kind:'increase',includeFooter:false});
-    }
-  } else if (newAdvice && newAdvice.kind !== 'reduce' && suggestionSignature(newAdvice) !== suggestionSignature(oldAdvice))
-    showRecommendation(newAdvice);
+  const advice = recommendationFor(exercise);
+  if (advice?.entryId === entry.id) showRecommendation(advice);
   // Keep the safety checkboxes at the previous explicit answers for the next entry.
   prefill();
   const returnToPlan=trainingFromPlan&&Boolean(trainingSessions.active);

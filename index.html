@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#E5F4FC"><link rel="manifest" href="manifest.webmanifest">
-<meta name="application-version" content="1.9.3">
+<meta name="application-version" content="1.9.4">
 <title>ReuBa PHYSIOTEAM</title>
 <style>
 :root{--bg:#f3f5f2;--card:#fff;--ink:#17231e;--muted:#64736b;--green:#238653;--orange:#c77a18;--red:#c74747;--line:#dce4de}
@@ -309,12 +309,15 @@ dialog button{background:#07549a}
 select.effort-invalid{border:2px solid #cf3030!important;box-shadow:0 0 0 3px #d22c2c22;background:#fff5f5}
 .validation-message{font-size:14px;color:#ad2222;margin:5px 0 8px;line-height:1.3}
 .validation-message[hidden]{display:none}
-.recommendation-dialog{border:2px solid #9ecfe8;box-shadow:0 16px 65px #07549a3d;text-align:center;padding:25px 20px;background:linear-gradient(150deg,#fff,#eef8ff 90%)}
-.recommendation-dialog[data-kind="reduce"]{background:linear-gradient(150deg,#fff,#fff5f2 90%);border-color:#e7b2a6}
-.recommendation-dialog .celebration-mark{font-size:38px;margin:0 auto 10px}
-.recommendation-dialog h2{font-size:23px;margin:0 0 10px}
-.recommendation-dialog p{line-height:1.55;font-size:16px;margin:0 0 16px}
-.recommendation-dialog button{margin:4px 0 0;min-width:140px}
+.recommendation-dialog{border:2px solid #9ecfe8;box-shadow:0 16px 65px #07549a3d;text-align:center;padding:12px;background:#d2eaf8}
+.recommendation-content{background:#fff;border-radius:12px;padding:18px 14px}
+.recommendation-content h2{font-size:23px;margin:0 0 8px}
+.recommendation-content p{font-size:16px;margin:0 0 12px}
+.recommendation-change{background:#f0f8fd;border:1px solid #c0e3f5;border-radius:10px;padding:12px 8px;color:#07549a}
+.recommendation-values{display:flex;align-items:center;justify-content:center;gap:clamp(6px,3vw,16px);font-size:clamp(18px,5vw,25px);overflow-wrap:anywhere}
+.recommendation-values strong{font-weight:800}
+.recommendation-change p{margin:6px 0 0}
+.recommendation-dialog button{margin:12px 0 0;min-width:140px}
 .advice-arrow{display:inline-grid;place-items:center;width:34px;min-height:36px;margin:0 0 0 4px;padding:0;vertical-align:middle;background:transparent;border:0;border-radius:8px}
 .advice-arrow.up{color:#1b9651}.advice-arrow.down{color:#c63d36}
 .advice-arrow svg{width:26px;height:26px;stroke-width:3.3}
@@ -507,5 +510,16 @@ select:focus-visible{outline:3px solid #9dc8e4;outline-offset:2px}
 </main>
 <dialog id="noteDialog" aria-labelledby="noteTitle"><h2 id="noteTitle"></h2><form method="dialog" id="noteForm"><p id="noteText"></p><textarea id="exerciseNote" rows="4"></textarea><button value="save" id="saveNote" data-i18n="save">Speichern</button><button class="secondary" value="cancel" data-i18n="close">Schließen</button></form></dialog>
 <dialog id="editDialog" aria-labelledby="editTitle"><h2 id="editTitle" data-i18n="editWorkout">Training bearbeiten</h2><form id="editForm"><p id="editExercise"></p><div class="grid"><div><label for="editDate" data-i18n="date">Datum</label><button type="button" id="editDate" class="date-field" aria-haspopup="dialog" aria-controls="calendar"></button></div><div><label for="editWeight" data-i18n="weight">Gewicht (kg)</label><input type="number" id="editWeight" min="0" step="any"></div><div><label for="editSets" data-i18n="sets">Sätze</label><input type="number" id="editSets" min="1" required></div><div><label for="editReps" data-i18n="reps">Wiederholungen</label><input type="number" id="editReps" min="1" required></div></div><label for="editEffort" data-i18n="effortLabel">Wie war die Belastung?</label><select id="editEffort" required aria-describedby="editEffortError"><option value="" data-i18n="effortNone" disabled hidden>Keine Angabe</option><option value="easy" data-i18n="effortEasy">Leicht</option><option value="right" data-i18n="effortRight">Passend</option><option value="hard" data-i18n="effortHard">Zu schwer</option></select><p class="validation-message" id="editEffortError" data-i18n="effortRequired" hidden>Bitte gib an, wie sich die Belastung angefühlt hat.</p><label class="check-field" for="editTechniqueOk"><input type="checkbox" id="editTechniqueOk"><span data-i18n="controlledLabel">Kontrolliert ausgeführt</span></label><label class="check-field" for="editPainFree"><input type="checkbox" id="editPainFree"><span data-i18n="painFreeLabel">Ohne Schmerzen ausgeführt</span></label><label for="editNotes" data-i18n="notes">Notiz (optional)</label><textarea id="editNotes" rows="2"></textarea><button data-i18n="save">Speichern</button><button type="button" class="secondary" id="cancelEdit" data-i18n="cancel">Abbrechen</button></form></dialog>
-<dialog id="progressDialog" aria-labelledby="progressDialogTitle"><h2 id="progressDialogTitle"></h2><form id="progressForm"><label for="increaseReps" data-i18n="increaseReps">Mehr Wiederholungen pro Satz</label><input id="increaseReps" type="number" min="1" max="30" step="1" required><label for="increaseKg" data-i18n="increaseKg">Gewichtsschritt (kg)</label><input type="number" id="increaseKg" min="0.5" max="100" step="0.5" required><label class="check-field" for="allowProgression"><input id="allowProgression" type="checkbox"><span data-i18n="allowProgression">Steigerungsvorschläge erlauben</span></label><p class="field-note" data-i18n="therapyExplain">Bei therapeutischen Belastungsgrenzen deaktivieren. Keine Steigerung bei Schmerzen oder unsicherer Technik.</p><button type="submit" data-i18n="save">Speichern</button><button type="button" id="cancelProgress" class="secondary" data-i18n="cancel">Abbrechen</button></form></dialog><dialog id="recommendationDialog" class="recommendation-dialog" aria-labelledby="recommendationTitle"><div class="celebration-mark" id="recommendationIcon" aria-hidden="true">🎉</div><h2 id="recommendationTitle"></h2><p id="recommendationText"></p><form method="dialog"><button type="submit" data-i18n="close">Schließen</button></form></dialog><dialog id="calendar" aria-labelledby="calendarMonth"><div class="calendar-header"><button type="button" class="icon-button" id="previousMonth">‹</button><strong id="calendarMonth" aria-live="polite"></strong><button type="button" class="icon-button" id="nextMonth">›</button></div><div id="calendarGrid" class="calendar-grid"></div><form method="dialog"><button class="secondary" data-i18n="close">Schließen</button></form></dialog>
+<dialog id="progressDialog" aria-labelledby="progressDialogTitle"><h2 id="progressDialogTitle"></h2><form id="progressForm"><label for="increaseReps" data-i18n="increaseReps">Mehr Wiederholungen pro Satz</label><input id="increaseReps" type="number" min="1" max="30" step="1" required><label for="increaseKg" data-i18n="increaseKg">Gewichtsschritt (kg)</label><input type="number" id="increaseKg" min="0.5" max="100" step="0.5" required><label class="check-field" for="allowProgression"><input id="allowProgression" type="checkbox"><span data-i18n="allowProgression">Steigerungsvorschläge erlauben</span></label><p class="field-note" data-i18n="therapyExplain">Bei therapeutischen Belastungsgrenzen deaktivieren. Keine Steigerung bei Schmerzen oder unsicherer Technik.</p><button type="submit" data-i18n="save">Speichern</button><button type="button" id="cancelProgress" class="secondary" data-i18n="cancel">Abbrechen</button></form></dialog><dialog id="recommendationDialog" class="recommendation-dialog" aria-labelledby="recommendationTitle" aria-describedby="recommendationChange">
+  <div class="recommendation-content">
+    <h2 id="recommendationTitle"></h2>
+    <p id="recommendationIntro"></p>
+    <p id="recommendationPrompt" data-i18n="adviceNextWorkout">Empfehlung für dein nächstes Training</p>
+    <div class="recommendation-change" id="recommendationChange">
+      <div class="recommendation-values"><span id="recommendationFrom"></span><span>→</span><strong id="recommendationTo"></strong></div>
+      <p id="recommendationMetric"></p>
+    </div>
+    <form method="dialog"><button type="submit" data-i18n="adviceUnderstood">Verstanden</button></form>
+  </div>
+</dialog><dialog id="calendar" aria-labelledby="calendarMonth"><div class="calendar-header"><button type="button" class="icon-button" id="previousMonth">‹</button><strong id="calendarMonth" aria-live="polite"></strong><button type="button" class="icon-button" id="nextMonth">›</button></div><div id="calendarGrid" class="calendar-grid"></div><form method="dialog"><button class="secondary" data-i18n="close">Schließen</button></form></dialog>
 <script src="app.js"></script></body></html>

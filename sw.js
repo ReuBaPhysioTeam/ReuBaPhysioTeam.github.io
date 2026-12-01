@@ -1,4 +1,4 @@
-const CACHE = 'krafttraining-v193-select-menus';
+const CACHE = 'krafttraining-v194-concrete-advice';
 const APP_SHELL = ['./index.html', './app.js', './manifest.webmanifest'];
 
 self.addEventListener('install', event => {
